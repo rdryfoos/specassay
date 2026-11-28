@@ -307,7 +307,7 @@ where that same ID lands once it has.
     `test_AC_CASE_20d_a_configured_case_file_that_is_not_there_is_refused`
     and `test_AC_CASE_20d_the_same_fixture_with_the_file_back_is_green`.
     Shipped 2026-11-23 in 0.6.0, and it replaces this room's own first call
-    that the state should refuse nothing.
+    that the state should refuse nothing. <!-- specassay:provenance -->
   - AC-CASE-20e — proven by
     `test_AC_CASE_20e_a_quoted_line_in_the_case_is_history`,
     `test_AC_CASE_20e_a_quoted_line_is_not_a_first_definition_either` and

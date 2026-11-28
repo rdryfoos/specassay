@@ -3,7 +3,9 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
-## Unreleased
+## 0.6.2 (2026-11-28)
+
+Components: bundle 0.6.2, extension 0.6.2, preset 0.6.2.
 
 **The comment is named the SpecAssay Report.** It was the Thread Report, a name
 taken from its own mechanism, which tells a stranger nothing about what the
@@ -58,9 +60,22 @@ open pull request gets a second comment. The script's file names and the
 workflow's file name. The `offthread_ack` and `intent_ack` keys and their
 flags. Every dated receipt of what a past run printed.
 
-Still to come before this is cut: the pages and captures that quote the
-comment as a published release printed it, which wait for a release that
-prints the new text.
+**What still shows the old name, and why.** `ONBOARD.md` and the quoted blocks
+in `docs/thread-report.md` are captures of what a published release printed.
+They are replayed on this release once it is published, and take the new name
+then, with the picture beside them.
+
+**Why the patch digit.** The estate's test is whether anything a release ships
+can refuse something that passed before. The Gate refuses nothing new here:
+the changes are to what the comment says and to what one job is called. A
+verdict that now reads `Needs a person` holds no merge. The one case that could
+argue the other way is the job's new name. A project that requires the check
+`thread-report` by name, takes the new workflow with `install-ci.sh --force`,
+and does not change that name in its branch rules will see its pull requests
+wait for a check that never reports. That is the project's own required check
+waiting and not the Gate refusing, it follows only from a step the project
+takes itself, and the remedy is one name changed in one place, which is why
+this entry says so twice.
 
 ## 0.6.1 (2026-11-25)
 
