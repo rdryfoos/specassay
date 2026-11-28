@@ -38,7 +38,7 @@ wrong you can name the block it went wrong in.
 from this file and run in order on 2026-11-28, on Linux, against those exact
 versions, and the output quoted under each block is that run's real output,
 trimmed to the lines that carry the receipt, never a sketch of what it might
-say. They were replayed that day on **v0.6.1**, installed the way block 4
+say. All thirteen were replayed that day on **v0.6.1**, installed the way block 4
 installs it, from the catalogs. The replay was held until the catalogs carried
 the release's sha256, which is how this repository leaves them, so the one
 install it made was of an archive Spec Kit checked against that digest before
@@ -60,13 +60,20 @@ block 3 writes a `.gitignore` that keeps the manifests and Python's
 which is the sort of thing only replaying from block 1 finds, and it is why the
 pin moves on a replay rather than on a tag.
 
-**Two things this replay did not repeat, said plainly.** Block 2's install
-line was not rerun: Spec Kit 1.0.4 was already on the machine, installed from
-its own tag as block 2 does, and `specify --version` printed the line block 2
-quotes, so the page and the run agree on every version in the table. And
-block 13 ends with a person opening a file in a browser. Its command ran, and
-the file it names was read and holds the one `proven` row the block describes,
-but nobody looked at it in Loupe on this replay.
+**Block 13 was finished by a person, and it corrected the page.** That block
+ends with someone opening a file in a browser, which a run of commands cannot
+do. Its command ran with the rest. Then, the same day at about 5:00 PM Eastern,
+the project's owner loaded the replay's own `trace-manifest.json` into Loupe on
+his own machine and read back what the screen showed: one row, `AC-GREET-10`,
+with a green `PROVEN` badge, under a header reading *Gate accepted this
+manifest*. This page had said the header would read that the Golden Thread is
+intact. Loupe stopped saying that on 2026-10-06, when it moved to plain words,
+and block 13 now quotes what Loupe says today.
+
+**One thing this replay did not repeat, said plainly.** Block 2's install line
+was not rerun: Spec Kit 1.0.4 was already on the machine, installed from its
+own tag as block 2 does, and `specify --version` printed the line block 2
+quotes, so the page and the run agree on every version in the table.
 
 An unpinned quickstart rots silently, so this one carries its versions and its
 date. If you are reading it long after 2026-11-28, the versions above are what it
@@ -872,8 +879,12 @@ echo "Load this file into Loupe: $PWD/trace-manifest.json"
 Open **<https://loupe.dryfoos.com/app/>**, click **Load Manifest…**, and pick the
 path that command printed.
 
-**You should now see** one row, `AC-GREET-10`, green, with the header reading that
-the Golden Thread is intact. That is the same file the Gate wrote in block 10 and
+**You should now see** one row, `AC-GREET-10`, with a green `PROVEN` badge, under
+a header reading *Gate accepted this manifest*. Beside the row are three cards
+joined by a line: the requirement, the code and the test. All three show
+`AC-GREET-10`, and that is one ID, not three: the code carries it in the `@covers`
+mark you wrote in block 8 and the test carries it in its name, which is how the
+three are joined. That is the same file the Gate wrote in block 10 and
 the same file the Thread Report read in block 11: one small, portable record of
 what you promised, what carries it, and what proves it.
 
@@ -882,7 +893,8 @@ state of your promises, from a file alone. That portability is why the record
 exists as a file instead of as output on a screen.
 
 Want to see the other color? Redo block 9 (break the proof), rerun the Gate, and
-load the file again: one row, red, and a header saying the thread is broken. The
+load the file again: one row, red, and a header saying the Gate refused this
+manifest. The
 manifest is written on refusal too, so the break is in the file, not just on your
 screen.
 
