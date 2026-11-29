@@ -1,20 +1,20 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-08-06T00:00:00Z",
+  "updated_at": "2026-11-28T00:00:00Z",
   "catalog_url": "https://raw.githubusercontent.com/rdryfoos/specassay/main/catalogs/bundles.json",
   "bundles": {
     "specassay": {
       "name": "SpecAssay",
       "id": "specassay",
-      "version": "0.2.0",
+      "version": "0.6.2",
       "role": "developer",
       "description": "Durable-ID promotion for stock Spec Kit: templates, Gate 2 refusal, and trace-manifest emission.",
-      "author": "Rik Dryfoos / Dryfoos Consulting",
+      "author": "Rik Dryfoos",
       "license": "MIT",
-      "download_url": "https://github.com/rdryfoos/specassay/releases/download/v0.2.0/specassay-0.2.0.zip",
+      "download_url": "https://github.com/rdryfoos/specassay/releases/download/v0.6.2/specassay-0.6.2.zip",
       "repository": "https://github.com/rdryfoos/specassay",
       "requires": {
-        "speckit_version": ">=0.14.0"
+        "speckit_version": ">=0.14.0,<2.0.0"
       },
       "provides": {
         "extensions": 1,
@@ -29,7 +29,8 @@
         "gate",
         "sdd"
       ],
-      "verified": false
+      "verified": false,
+      "sha256": "a073f0e5d75e894e08e4a61211be41379b3f6907f182d5fc2da0df21782b4026"
     }
   }
 }

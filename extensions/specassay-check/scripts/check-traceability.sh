@@ -1,464 +1,79 @@
 #!/usr/bin/env bash
-# SpecAssay Check (Gate 2) — portable traceability check + trace-manifest.json matrix emitter.
-# The check is the assay: it hallmarks the Golden Thread from intent to build to proof.
-# Exact-set registry ≡ specs ≡ tasks. Silent AC gaps and untraced scope fail.
-# Tracked debt is allowed. US/FR/NFR without own carrier are backlog (planning altitude) — not silent-gap candidates.
-# Anointed backlog: a registry ID whose only carrier is an open Carries TODO is backlog, not drift — minting into
-# backlog is deliberate (the TODO proves intent); unclaimed IDs with no TODO still fail exact-set.
-# Always writes trace-manifest.json (even on failure) so the manifest reflects GAPs + gate.
-set -euo pipefail
+# SpecAssay Check (Gate 2) — the entry point, and the one part of the Gate that
+# is never allowed to be the thing that breaks.
+#
+# @covers FR-GATE-190, AC-GATE-190a, AC-GATE-190b, AC-GATE-190c
+#
+# Why this file exists, and why it is boring on purpose.
+#
+# 0.5.4 shipped a construct macOS's system bash (3.2.57, the only bash on a
+# stock Mac) cannot parse. The check did not run at all: no manifest, no
+# verdict, no registry count. Found on a Mac Mini, 2026-10-02. The status bash
+# returns for a parse failure is 2, which is honest, but two ordinary ways of
+# calling a checker throw that status away: a pipeline (`check | tail`) reports
+# the filter's 0, and `2>/dev/null` hides the message. Either one turns "this
+# check did not run" into a green line.
+#
+# So the check is split in two. Everything the Gate does lives in
+# check-traceability.impl.sh. This file runs it and refuses to let silence pass
+# for a pass:
+#
+#   1. It parses the implementation before running it, with the same bash that
+#      is running this file, and says so in one line if it cannot. That is the
+#      one failure the implementation can never report from inside itself.
+#   2. It requires the implementation to have written its manifest before any
+#      exit 0 is allowed through. The implementation touches a sentinel the
+#      moment the manifest lands; no sentinel means no green, whatever status
+#      came back.
+#   3. It says the one line on BOTH stdout and stderr, because a pipeline eats
+#      the status and a redirect eats the stream, and the whole point is that no
+#      caller can end up with nothing.
+#
+# Keep this file inside what bash 3.2 can parse and run: no here-document inside
+# a command substitution, no associative arrays, no `${v^^}`, no `mapfile`. It
+# is the floor the bundle claims in extension.yml.
+set -u
 
-export LC_ALL=C
+NAME="SpecAssay Check (Gate 2)"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+IMPL="$HERE/check-traceability.impl.sh"
 
-EXT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-PROJECT_ROOT="${SPECASSAY_PROJECT_ROOT:-}"
-if [[ -z "$PROJECT_ROOT" ]]; then
-  # Spec Kit install: <project>/.specify/extensions/<ext>/ → three levels up.
-  # SpecAssay repo layout: <specassay>/extensions/<ext>/ → two levels up.
-  parent_dir="$(basename "$(dirname "$EXT_DIR")")"
-  grandparent_dir="$(basename "$(dirname "$(dirname "$EXT_DIR")")")"
-  if [[ "$parent_dir" == "extensions" && "$grandparent_dir" == ".specify" ]]; then
-    PROJECT_ROOT="$(cd "$EXT_DIR/../../.." && pwd)"
-  else
-    PROJECT_ROOT="$(cd "$EXT_DIR/../.." && pwd)"
-  fi
-fi
-cd "$PROJECT_ROOT"
-
-CONFIG="${SPECASSAY_CONFIG:-$EXT_DIR/specassay-check-config.yml}"
-if [[ ! -f "$CONFIG" ]]; then
-  if [[ -f "$EXT_DIR/config-template.yml" ]]; then
-    CONFIG="$EXT_DIR/config-template.yml"
-    echo "WARN: using config-template.yml; copy to specassay-check-config.yml for real projects" >&2
-  else
-    echo "FAIL: no specassay-check-config.yml (looked in $EXT_DIR)" >&2
-    exit 2
-  fi
-fi
-
-yaml_scalar() {
-  local key="$1"
-  awk -v k="$key" '
-    $0 ~ "^"k":[[:space:]]*" {
-      sub("^[^:]+:[[:space:]]*", "")
-      gsub(/^"/, ""); gsub(/"$/, "")
-      print
-      exit
-    }
-  ' "$CONFIG"
+# One line, on both streams, and never more than one: this is the sentence a
+# caller sees where the verdict should have been.
+refuse() {
+  echo "$NAME: FAILED to run -- $1"
+  echo "$NAME: FAILED to run -- $1" >&2
 }
 
-yaml_list() {
-  local key="$1"
-  awk -v k="$key" '
-    $0 ~ "^"k":[[:space:]]*$" { inlist=1; next }
-    inlist && /^[^[:space:]-]/ { exit }
-    inlist && /^[[:space:]]*-[[:space:]]*/ {
-      sub(/^[[:space:]]*-[[:space:]]*/, "")
-      gsub(/^"/, ""); gsub(/"$/, "")
-      print
-    }
-  ' "$CONFIG"
-}
-
-REGISTRY="$(yaml_scalar registry)"
-SPECS_GLOB="$(yaml_scalar specs)"
-TASKS_GLOB="$(yaml_scalar tasks)"
-ID_RE="$(yaml_scalar id_regex)"
-COVERS_RE="$(yaml_scalar covers_regex)"
-CARRIES_RE="$(yaml_scalar carries_regex)"
-TEST_AC_RE="$(yaml_scalar test_ac_regex)"
-MANIFEST_OUT="$(yaml_scalar manifest_path)"
-# Back-compat: accept the pre-rename config key clew_path if manifest_path is unset.
-[[ -n "$MANIFEST_OUT" ]] || MANIFEST_OUT="$(yaml_scalar clew_path)"
-TARGET_NAME="$(yaml_scalar target_name)"
-
-[[ -n "$REGISTRY" ]] || { echo "FAIL: config missing registry" >&2; exit 2; }
-[[ -n "$ID_RE" ]] || ID_RE='(FR|NFR|AC|US)-[A-Z][A-Z0-9]{1,5}-[0-9]{2,}[a-z]?'
-[[ -n "$COVERS_RE" ]] || COVERS_RE='@covers[[:space:]]+.*'
-# The task-side mark. Accept both **Carries**: (new) and **Traces**: (pre-rename) during transition.
-[[ -n "$CARRIES_RE" ]] || CARRIES_RE='\*\*(Carries|Traces)\*\*:'
-[[ -n "$TEST_AC_RE" ]] || TEST_AC_RE='AC_[A-Z][A-Z0-9]{1,5}_[0-9]{2,}[a-z]?'
-[[ -n "$SPECS_GLOB" ]] || SPECS_GLOB='specs/**/spec.md'
-[[ -n "$TASKS_GLOB" ]] || TASKS_GLOB='specs/**/tasks.md'
-[[ -n "$MANIFEST_OUT" ]] || MANIFEST_OUT='trace-manifest.json'
-[[ -n "$TARGET_NAME" ]] || TARGET_NAME="$(basename "$PROJECT_ROOT")"
-
-fail=0
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-: > "$tmp/failures.jsonl"
-
-# kind | id-or-empty | detail — collected for trace-manifest.json gate.failures
-record_fail() {
-  local kind="$1"
-  local id="${2:-}"
-  local detail="$3"
-  echo "FAIL: $detail" >&2
-  fail=1
-  python3 -c '
-import json,sys
-kind, id_, detail = sys.argv[1], sys.argv[2], sys.argv[3]
-row = {"kind": kind, "detail": detail}
-if id_:
-    row["id"] = id_
-print(json.dumps(row, ensure_ascii=False))
-' "$kind" "$id" "$detail" >> "$tmp/failures.jsonl"
-}
-
-if [[ ! -f "$REGISTRY" ]]; then
-  record_fail "registry-missing" "" "registry not found: $REGISTRY"
-  # Still try to emit an empty-ish manifest below if possible; exit after emit.
+if [ ! -f "$IMPL" ]; then
+  refuse "the check itself is missing at $IMPL"
+  exit 2
 fi
 
-if [[ -f "$REGISTRY" ]]; then
-  grep -Eoh "$ID_RE" "$REGISTRY" | sort -u > "$tmp/registry.txt"
-else
-  : > "$tmp/registry.txt"
+# The running bash, not whatever `bash` happens to be first in PATH: on a Mac
+# with Homebrew's bash installed, those are different shells, and the one that
+# matters is the one the caller used.
+SELF_BASH="${BASH:-bash}"
+parse_err="$("$SELF_BASH" -n "$IMPL" 2>&1)"
+if [ $? -ne 0 ]; then
+  refuse "this bash cannot parse the check (bash ${BASH_VERSION:-unknown})"
+  echo "$parse_err" >&2
+  echo "  SpecAssay supports bash 3.2 and newer. Please report this with the line above." >&2
+  exit 2
 fi
 
-expand_glob() {
-  local pattern="$1"
-  local dir base
-  if [[ "$pattern" == *\*\*/* ]]; then
-    dir="${pattern%%/\*\*/*}"
-    base="${pattern##*/}"
-    [[ -d "$dir" ]] || return 0
-    find "$dir" -type f -name "$base" 2>/dev/null
-  elif [[ "$pattern" == */* ]]; then
-    dir="$(dirname "$pattern")"
-    base="$(basename "$pattern")"
-    if [[ "$base" == "**" ]]; then
-      [[ -d "$dir" ]] || return 0
-      find "$dir" -type f 2>/dev/null
-      return 0
-    fi
-    [[ -d "$dir" ]] || return 0
-    find "$dir" -type f -name "$base" 2>/dev/null
-  else
-    find . -type f -name "$pattern" 2>/dev/null
-  fi
-}
+# A path only this file knows, so the implementation's own temp dir (which it
+# removes on exit) cannot take the evidence with it.
+sentinel="${TMPDIR:-/tmp}/specassay-gate-ran.$$"
+rm -f "$sentinel"
 
-: > "$tmp/spec.txt"
-while IFS= read -r f; do
-  [[ -f "$f" ]] || continue
-  grep -Eoh "$ID_RE" "$f" | sort -u >> "$tmp/spec.txt" || true
-done < <(expand_glob "$SPECS_GLOB")
-sort -u "$tmp/spec.txt" -o "$tmp/spec.txt"
+SPECASSAY_RUN_SENTINEL="$sentinel" "$SELF_BASH" "$IMPL" "$@"
+rc=$?
 
-: > "$tmp/tasks.txt"
-: > "$tmp/pending.txt"
-: > "$tmp/pending_hits.txt"
-while IFS= read -r f; do
-  [[ -f "$f" ]] || continue
-  grep -Eoh "$ID_RE" "$f" | sort -u >> "$tmp/tasks.txt" || true
-  # Open checkbox tasks that name registry IDs (usually via Carries:) — debt carriers.
-  grep -nE '^- \[ \]' "$f" 2>/dev/null | while IFS= read -r line; do
-    lineno="${line%%:*}"
-    rest="${line#*:}"
-    excerpt="$(printf '%s' "$rest" | tr '\t' ' ' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | cut -c1-200)"
-    while IFS= read -r id; do
-      [[ -n "$id" ]] || continue
-      printf '%s|%s|%s|%s\n' "$f" "$lineno" "$id" "$excerpt"
-    done < <(grep -Eo "$ID_RE" <<<"$rest" || true)
-  done >> "$tmp/pending_hits.txt" || true
-done < <(expand_glob "$TASKS_GLOB")
-sort -u "$tmp/tasks.txt" -o "$tmp/tasks.txt"
-cut -d'|' -f3 "$tmp/pending_hits.txt" 2>/dev/null | sort -u > "$tmp/pending.txt" || : > "$tmp/pending.txt"
-
-
-# covers: path|line|id|excerpt
-: > "$tmp/covers_hits.txt"
-while IFS= read -r g; do
-  [[ -z "$g" ]] && continue
-  while IFS= read -r f; do
-    [[ -f "$f" ]] || continue
-    grep -nE "$COVERS_RE" "$f" 2>/dev/null | while IFS= read -r line; do
-      lineno="${line%%:*}"
-      rest="${line#*:}"
-      excerpt="$(printf '%s' "$rest" | tr '\t' ' ' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | cut -c1-160)"
-      # One hit per ID — @covers may list several (e.g. FR-HOME-04, AC-HOME-15).
-      while IFS= read -r id; do
-        [[ -n "$id" ]] || continue
-        printf '%s|%s|%s|%s\n' "$f" "$lineno" "$id" "$excerpt"
-      done < <(grep -Eo "$ID_RE" <<<"$rest" || true)
-    done
-  done < <(expand_glob "$g")
-done < <(yaml_list src_globs) >> "$tmp/covers_hits.txt" || true
-
-cut -d'|' -f3 "$tmp/covers_hits.txt" 2>/dev/null | sort -u > "$tmp/covers.txt" || true
-
-# proofs: path|line|id|name
-: > "$tmp/proof_hits.txt"
-while IFS= read -r g; do
-  [[ -z "$g" ]] && continue
-  while IFS= read -r f; do
-    [[ -f "$f" ]] || continue
-    grep -nE "$TEST_AC_RE" "$f" 2>/dev/null | while IFS= read -r line; do
-      lineno="${line%%:*}"
-      rest="${line#*:}"
-      raw="$(grep -Eo "$TEST_AC_RE" <<<"$rest" | head -1 || true)"
-      [[ -n "$raw" ]] || continue
-      id="$(printf '%s' "$raw" | tr '_' '-')"
-      name="$(grep -Eo 'test_[A-Za-z0-9_]+|func test_[A-Za-z0-9_]+' <<<"$rest" | head -1 | sed 's/^func //' || true)"
-      [[ -n "$name" ]] || name="$raw"
-      printf '%s|%s|%s|%s\n' "$f" "$lineno" "$id" "$name"
-    done
-  done < <(expand_glob "$g")
-done < <(yaml_list test_globs) >> "$tmp/proof_hits.txt" || true
-
-cut -d'|' -f3 "$tmp/proof_hits.txt" 2>/dev/null | sort -u > "$tmp/test_acs.txt" || true
-
-# 1) Exact-set drift: registry ≡ specs, registry ≡ tasks (HomesFlow Gate 2 parity).
-#    Specs/tasks may not invent IDs; registry IDs may not sit unclaimed in either
-#    artifact — except anointed backlog: a registry ID whose only carrier is an
-#    open Carries TODO is backlog (deliberate, visible), not drift.
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  record_fail "spec-orphan" "$id" "spec references ID not in registry: $id"
-done < <(comm -13 "$tmp/registry.txt" "$tmp/spec.txt")
-
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  # Anointed backlog: an open Carries TODO carries the claim until a spec picks
-  # the ID up. Unclaimed IDs with no TODO still fail (drift / fat-finger).
-  if grep -qx "$id" "$tmp/pending.txt"; then
-    continue
-  fi
-  record_fail "spec-unclaimed" "$id" "registry ID missing from specs: $id"
-done < <(comm -23 "$tmp/registry.txt" "$tmp/spec.txt")
-
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  record_fail "task-orphan" "$id" "tasks reference ID not in registry: $id"
-done < <(comm -13 "$tmp/registry.txt" "$tmp/tasks.txt")
-
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  record_fail "task-unclaimed" "$id" "registry ID missing from tasks: $id"
-done < <(comm -23 "$tmp/registry.txt" "$tmp/tasks.txt")
-
-# 2) Every task with a checkbox should carry its ID(s) via a Carries mark
-while IFS= read -r f; do
-  [[ -f "$f" ]] || continue
-  while IFS= read -r line; do
-    if [[ "$line" =~ ^-\ \[[x\ ]\]\ T ]]; then
-      if ! grep -Eq "$CARRIES_RE" <<<"$line"; then
-        record_fail "missing-carries" "" "task missing Carries field: ${line:0:80}"
-      fi
-    fi
-  done < "$f"
-done < <(expand_glob "$TASKS_GLOB")
-
-# 3) Untraced scope
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  grep -qx "$id" "$tmp/registry.txt" || record_fail "orphan-covers" "$id" "untraced scope (@covers): $id not in registry"
-done < "$tmp/covers.txt"
-
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  grep -qx "$id" "$tmp/registry.txt" || record_fail "orphan-test" "$id" "untraced scope (test name): $id not in registry"
-done < "$tmp/test_acs.txt"
-
-# 4) Silent gaps — ACs only (coverage altitude: AC is the atomic proof unit)
-while IFS= read -r id; do
-  [[ -z "$id" ]] && continue
-  [[ "${id%%-*}" == "AC" ]] || continue
-  if grep -qx "$id" "$tmp/test_acs.txt"; then
-    continue
-  fi
-  if grep -qx "$id" "$tmp/pending.txt"; then
-    continue
-  fi
-  record_fail "silent-gap" "$id" "silent gap: $id has no test and no open tracked-debt task"
-done < "$tmp/registry.txt"
-
-# --- Emit trace-manifest.json (always; the manifest should show GAPs even when Gate fails) ---
-export MANIFEST_OUT REGISTRY TARGET_NAME PROJECT_ROOT
-export MANIFEST_TMP="$tmp"
-export MANIFEST_FAIL="$fail"
-python3 - <<'PY'
-import json, os, re, datetime
-from pathlib import Path
-
-tmp = Path(os.environ["MANIFEST_TMP"])
-registry_path = Path(os.environ["REGISTRY"])
-out_path = Path(os.environ["MANIFEST_OUT"])
-target = os.environ.get("TARGET_NAME") or "project"
-repo = os.environ.get("PROJECT_ROOT") or str(Path.cwd())
-gate_failed = os.environ.get("MANIFEST_FAIL", "0") != "0"
-
-ids = [ln.strip() for ln in (tmp / "registry.txt").read_text().splitlines() if ln.strip()]
-pending = {ln.strip() for ln in (tmp / "pending.txt").read_text().splitlines() if ln.strip()}
-tested = {ln.strip() for ln in (tmp / "test_acs.txt").read_text().splitlines() if ln.strip()}
-covered = {ln.strip() for ln in (tmp / "covers.txt").read_text().splitlines() if ln.strip()}
-spec_ids = {ln.strip() for ln in (tmp / "spec.txt").read_text().splitlines() if ln.strip()}
-
-failures = []
-fail_path = tmp / "failures.jsonl"
-if fail_path.exists():
-    for ln in fail_path.read_text().splitlines():
-        if ln.strip():
-            failures.append(json.loads(ln))
-
-statements = {}
-registry_refs = {}
-if registry_path.is_file():
-    reg_text = registry_path.read_text(encoding="utf-8", errors="replace").splitlines()
-else:
-    reg_text = []
-try:
-    registry_rel = os.path.relpath(os.path.realpath(registry_path), os.path.realpath(repo))
-except ValueError:
-    registry_rel = str(registry_path)
-for id_ in ids:
-    statements[id_] = id_
-    for n, line in enumerate(reg_text, start=1):
-        if id_ in line:
-            s = re.sub(r"^[\s#\-*\[\]xX]+", "", line).strip()
-            statements[id_] = s or id_
-            registry_refs[id_] = {"path": registry_rel, "line": n}
-            break
-
-impl_by = {i: [] for i in ids}
-covers_file = tmp / "covers_hits.txt"
-if covers_file.exists():
-    for ln in covers_file.read_text().splitlines():
-        if not ln.strip():
-            continue
-        parts = ln.split("|", 3)
-        if len(parts) < 3:
-            continue
-        path, line, id_ = parts[0], parts[1], parts[2]
-        excerpt = parts[3] if len(parts) > 3 else ""
-        if id_ not in impl_by:
-            continue
-        try:
-            line_n = int(line)
-        except ValueError:
-            line_n = 0
-        impl_by[id_].append({"path": path, "line": line_n, "excerpt": excerpt})
-
-proof_by = {i: [] for i in ids}
-proofs_file = tmp / "proof_hits.txt"
-if proofs_file.exists():
-    for ln in proofs_file.read_text().splitlines():
-        if not ln.strip():
-            continue
-        parts = ln.split("|", 3)
-        if len(parts) < 3:
-            continue
-        path, line, id_ = parts[0], parts[1], parts[2]
-        name = parts[3] if len(parts) > 3 else id_
-        if id_ not in proof_by:
-            continue
-        try:
-            line_n = int(line)
-        except ValueError:
-            line_n = 0
-        proof_by[id_].append({"name": name, "path": path, "line": line_n})
-
-debt_by = {i: [] for i in ids}
-pending_hits = tmp / "pending_hits.txt"
-seen_debt = set()
-if pending_hits.exists():
-    for ln in pending_hits.read_text().splitlines():
-        if not ln.strip():
-            continue
-        parts = ln.split("|", 3)
-        if len(parts) < 3:
-            continue
-        path, line, id_ = parts[0], parts[1], parts[2]
-        excerpt = parts[3] if len(parts) > 3 else ""
-        if id_ not in debt_by:
-            continue
-        key = (path, line, id_)
-        if key in seen_debt:
-            continue
-        seen_debt.add(key)
-        try:
-            line_n = int(line)
-        except ValueError:
-            line_n = 0
-        debt_by[id_].append({"path": path, "line": line_n, "excerpt": excerpt})
-
-def status_for(id_: str) -> str:
-    typ = id_.split("-", 1)[0]
-    # Open TODO splits by whether work started: spec/impl presence means debt
-    # (excused incompleteness); registry entry + TODO and nothing else means
-    # anointed backlog (minted on purpose, not yet picked up).
-    started = id_ in spec_ids or id_ in covered
-    if typ == "AC":
-        if id_ in tested:
-            return "proven"
-        if id_ in pending:
-            return "tracked-debt" if started else "backlog"
-        return "GAP"
-    # US/FR/NFR: planning altitude — backlog when no own carrier; not silent-gap / GAP.
-    if id_ in covered or id_ in tested:
-        return "proven"
-    if id_ in pending:
-        return "tracked-debt" if started else "backlog"
-    return "backlog"
-
-rows = []
-status_counts = {"proven": 0, "tracked-debt": 0, "GAP": 0, "backlog": 0}
-ac_count = 0
-covered_count = 0
-for id_ in ids:
-    typ = id_.split("-", 1)[0]
-    st = status_for(id_)
-    status_counts[st] += 1
-    if typ == "AC":
-        ac_count += 1
-        if st == "proven":
-            covered_count += 1
-    rows.append({
-        "id": id_,
-        "type": typ,
-        "statement": statements.get(id_, id_),
-        "registry": registry_refs.get(id_),
-        "status": st,
-        "implementations": impl_by.get(id_, []),
-        "proofs": proof_by.get(id_, []),
-        "carryingTasks": debt_by.get(id_, []),
-        "attestedBy": None,
-    })
-
-doc = {
-    "schemaVersion": 4,
-    "format": "trace-manifest",
-    "emitter": "specassay-check",
-    "targetName": target,
-    "repoPath": repo,
-    "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z",
-    "gate": {
-        "ok": not gate_failed and len(failures) == 0,
-        "failures": failures,
-    },
-    "totals": {
-        "registryIdCount": len(ids),
-        "acCount": ac_count,
-        "coveredCount": covered_count,
-    },
-    "statusCounts": status_counts,
-    "rows": rows,
-}
-
-# Prefer structured failures if bash recorded any; else respect MANIFEST_FAIL.
-if failures:
-    doc["gate"]["ok"] = False
-
-out_path.parent.mkdir(parents=True, exist_ok=True)
-out_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-print(f"Wrote {out_path} ({len(rows)} rows) gate.ok={doc['gate']['ok']}", flush=True)
-PY
-
-if [[ "$fail" -ne 0 ]]; then
-  echo "SpecAssay Check (Gate 2): FAILED" >&2
-  exit 1
+if [ $rc -eq 0 ] && [ ! -f "$sentinel" ]; then
+  rm -f "$sentinel"
+  refuse "the check exited 0 without writing a manifest, so there is no run to trust"
+  exit 2
 fi
-
-echo "SpecAssay Check (Gate 2): OK ($(wc -l < "$tmp/registry.txt" | tr -d ' ') registry IDs)"
+rm -f "$sentinel"
+exit $rc
