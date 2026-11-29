@@ -2,14 +2,24 @@
 """thread-report — the SpecAssay *illuminate* rung.
 
 Diffs a base trace-manifest against a PR-head trace-manifest and buckets the
-PR's changed files, then emits a Markdown **Thread Report** for a PR comment:
+PR's changed files, then emits a Markdown **SpecAssay Report** for a PR comment
+(named the Thread Report until 2026-11; this file keeps its name):
 
-  1. What moved — status changes, IDs minted / retired, proofs & covers added.
-  1b. Intent Changed — intents whose wording was restated, with the blast-radius
-     re-confirm list (the build and proof written against the old wording).
-  2. Thread Status — per domain touched by the PR (untouched backlog rows hidden).
-  3. Off Thread — changed files that carry no mark tying them to any intent this
-     PR moved. Not a defect; a visibility call.
+  0. The verdict line — the thread's state and the counts that answer "what did
+     this card do": rows proved, rows moved to admitted debt, files off thread.
+     Everything else is one click down, in a <details>.
+  1. Intent Changed — statements of intent whose wording was restated, with the
+     blast-radius re-confirm list (the build and proof written against the old
+     wording). Never folded: it asks the reader to do something.
+  2. What moved — the family tables, carrying both the move and the state, with
+     unchanged rows footnoted rather than listed. One section, not two: the
+     tables hold the state, so a bullet list saying the same thing twice is
+     display, not truth.
+  3. Off thread — changed files that carry no mark tying them to any intent this
+     PR moved. Not a defect; a visibility call. Any human tick stays outside the
+     fold, because a checkbox nobody can see is not a ceremony.
+  4. Receipts — whatever the caller passes with --receipts (a gate log, a
+     toolchain line). A receipt, not a headline, so it renders folded.
 
 Doctrine: this **illuminates, never refuses**. It always exits 0 and never
 blocks a merge — even when the head Gate is broken, it posts a briefing that
@@ -29,7 +39,7 @@ Usage:
   thread-report.py --base base.json --head head.json \
       --changed-files changed.txt [--config specassay-check-config.yml]
       [--pr-url https://github.com/o/r/pull/1] [--head-sha SHA]
-      [--offthread-ack off|record|required]
+      [--offthread-ack off|record|required] [--receipts run-log.md]
 
   --changed-files accepts a file (one path per line) or `-` for stdin.
 """
@@ -41,8 +51,22 @@ import re
 import sys
 from pathlib import Path
 
+# @covers FR-THREAD-10, AC-THREAD-10 -- the display contract this file is held
+# to: one verdict line with the counts, every moved row stated once, unmoved
+# rows footnoted rather than listed, everything else inside a <details>, and two
+# things that never fold -- Intent Changed, and a required human tick.
+
 BADGE = {"proven": "🟢", "tracked-debt": "🟠", "backlog": "🔵", "GAP": "🔴"}
 ACK_CHOICES = ("off", "record", "required")
+
+# The comment's name, and the one plain line that says what it is for. The file
+# is still called thread-report.py, and the hidden marker the workflows find the
+# comment by is unchanged: neither is something a reader sees.
+REPORT_NAME = "SpecAssay Report"
+REPORT_PLAIN_LINE = (
+    "What this change was asked to do, and what it changed that no requirement "
+    "asked for."
+)
 
 
 def load_manifest(path: str) -> dict:
@@ -50,6 +74,207 @@ def load_manifest(path: str) -> dict:
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {"rows": [], "gate": {"ok": True}}
+
+
+AUTHORSHIP_VALUES = ("case", "design", "retrospective", "constitution")
+
+
+def authorship_sentence(rows: list) -> str:
+    """@covers FR-GATE-160, AC-GATE-160d, FR-THREAD-20, AC-THREAD-20c
+
+    Who wrote the requirements this change runs through: how many the project's
+    CASE asked for, and how many the project decided for itself. The shape is
+    fixed because the sentence is read at a glance across reports, and a
+    sentence whose wording moves cannot be compared. Ruled 2026-10-02 in plain
+    words with number agreement; `case` stays, because it names the project's
+    CASE document rather than a metaphor.
+
+    A row with no `authorship` is not silently dropped into "the project". While
+    any row is unassigned the sentence says how many, because a breakdown of 5
+    requirements presented as the whole of 104 is a lie of omission dressed as a
+    count. When *every* row is unassigned there is no breakdown to give, and the
+    fifth form says only that: ruled 2026-10-09, after the partial form counted
+    four zeros for a remainder that did not exist.
+    """
+    if not rows:
+        # No rows to count is not "none from the case": it is not knowing.
+        # Printing zeros here would read as a measured answer.
+        return "No author counts: the v5 manifest was not found beside the head manifest."
+    counts = {v: 0 for v in AUTHORSHIP_VALUES}
+    unassigned = 0
+    for r in rows:
+        a = r.get("authorship")
+        if a in counts:
+            counts[a] += 1
+        else:
+            unassigned += 1
+    case = counts["case"]
+    project = counts["design"] + counts["retrospective"] + counts["constitution"]
+    tail = (f"from the project (design {counts['design']}, "
+            f"retrospective {counts['retrospective']}, "
+            f"constitution {counts['constitution']})")
+    total = len(rows)
+    if unassigned == total:
+        # The fifth form, ruled 2026-10-09. The partial form below would count
+        # zeros for a rest that does not exist: "No author named on 10 of 10
+        # requirements; of the rest, 0 came from the case, 0 from the project
+        # (design 0, retrospective 0, constitution 0)" is four numbers
+        # measuring an empty remainder. Seen on the live comment on #74.
+        #
+        # One registry row is reachable and common: it is what a cold project
+        # has after its first mint, which is why the singular is written out
+        # rather than left to read "any of the 1 requirements".
+        if total == 1:
+            return "No author named on the one requirement."
+        return f"No author named on any of the {total} requirements."
+    if unassigned:
+        return (f"No author named on {unassigned} of {total} requirements; of the rest, "
+                f"{case} came from the case, {project} {tail}.")
+    if case == 0:
+        return f"No requirements came from the case; {project} came {tail}."
+    noun = "requirement" if case == 1 else "requirements"
+    return f"{case} {noun} came from the case, {project} {tail}."
+
+
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven",
+                "eight", "nine", "ten", "eleven", "twelve")
+
+
+def carries_none_sentence(head: dict) -> str | None:
+    """@covers FR-GATE-170, AC-GATE-170d -- how many task lines carry no promise.
+
+    In words, not digits, and only when there are any: a count of zero said
+    out loud every time would be noise, and the number is small by nature --
+    a registry where many task lines carry nothing is a finding a reader
+    should meet as a sentence, not as a metric to watch.
+    """
+    n = (head.get("totals") or {}).get("carriesNoneCount")
+    if not n:
+        return None
+    word = NUMBER_WORDS[n] if n < len(NUMBER_WORDS) else str(n)
+    lines = "line" if n == 1 else "lines"
+    names = "names" if n == 1 else "name"
+    return f"{word.capitalize()} task {lines} {names} no requirement, declared as `none`."
+
+
+def refusal_line(head: dict) -> str | None:
+    """@covers FR-THREAD-30, AC-THREAD-30a -- a red report says what refused.
+
+    Until 2026-11-25 the verdict said `Do not merge yet` and then counted what
+    the change did to the thread, which on a refused run is often nothing: a
+    reader was told the state and never the cause, and had to open the job log
+    to find that nine findings of one kind had come from a file the comment
+    never mentioned.
+
+    By kind and count, in the Gate's own words for the kind, because those are
+    the words the log and the manifest use and a reader who goes looking should
+    be looking for the same string. The sentence reports and never prescribes:
+    this comment has never told anyone what to do about a refusal, and a line
+    that started would be the blocking rung wearing the illuminate rung's
+    clothes.
+    """
+    failures = ((head.get("gate") or {}).get("failures")) or []
+    if not failures:
+        return None
+    counted: dict[str, int] = {}
+    for f in failures:
+        kind = str(f.get("kind") or "unnamed")
+        counted[kind] = counted.get(kind, 0) + 1
+    # Most-numerous first, then alphabetically, so the biggest cause leads and
+    # two runs with the same findings read the same way.
+    parts = [
+        f"**{n}** `{kind}`" for kind, n in
+        sorted(counted.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
+    total = sum(counted.values())
+    noun = "refusal" if total == 1 else "refusals"
+    return f"The Gate refused: {total} {noun}, " + ", ".join(parts) + "."
+
+
+def objectives_line(rows: list, head: dict) -> str | None:
+    """@covers FR-THREAD-30, AC-THREAD-30b -- what the comment says of the tier.
+
+    Absent entirely when a project has no objectives, which is most of them:
+    a sentence about a tier nobody has turned on is noise, and the authorship
+    sentence beside it already taught this room that a count of nothing reads
+    as a measurement.
+
+    "Served" counts a declaration from ANY row, which is what the Gate's own
+    unserved finding has counted since the tier shipped. Two numbers in one
+    comment must not be measured differently, and the registry's own words say
+    *story* where the shipped reading says *any row*: AC-THREAD-30b names that
+    disagreement rather than resolving it here.
+    """
+    objectives = [r for r in rows if r.get("tier") == "objective"]
+    if not objectives:
+        return None
+    superseded = [r for r in objectives if r.get("status") == "retired"]
+    live = [r for r in objectives if r.get("status") != "retired"]
+    served = {
+        p for r in rows if r.get("tier") != "objective"
+        for p in (r.get("parents") or [])
+    }
+    unserved = [r for r in live if r["id"] not in served]
+    orphans = sum(
+        1 for d in ((head.get("gate") or {}).get("diagnostics") or [])
+        if d.get("kind") == "orphan-story"
+    )
+
+    # The subject is every objective the case DEFINES, because that is what the
+    # sentence says it is counting. The superseded ones are then named as a
+    # subtraction from it, and the unserved count is measured over what is
+    # left. An earlier draft led with the live count and put the superseded
+    # number in brackets after it: rendered on the sample that reads "3
+    # objectives (1 superseded)" over a case that defines four, which is a
+    # number a reader would have had to check against the manifest.
+    total = len(objectives)
+    bits = [f"{total} {'objective' if total == 1 else 'objectives'}"]
+    if superseded:
+        bits.append(f"{len(superseded)} of them superseded")
+    if unserved:
+        word = "live " if superseded else ""
+        bits.append(f"{len(unserved)} {word}that no story serves")
+    elif superseded:
+        bits.append("every live one served")
+    else:
+        bits.append("every one of them served")
+    if orphans:
+        bits.append(f"{orphans} {'story' if orphans == 1 else 'stories'} serving none")
+    return "The case defines " + ", ".join(bits) + "."
+
+
+def authorship_rows(head_path: str, override: str | None) -> list:
+    """The rows to count authorship from.
+
+    `authorship` lives on the v5 row, beside `origin`; this report is handed
+    the v4 manifest. Rather than make every caller pass a second path, the
+    v5 sibling of --head is read when it is there, which is where the Gate
+    writes it. An explicit --head-v5 wins, and a missing file is not an
+    error: the sentence then reports every row as unassigned, which is true.
+
+    Every row, objective rows included: two sentences read this list now, and
+    each filters for itself. The authorship sentence drops the objective rows
+    at its call site, because it counts who authored the project's
+    REQUIREMENTS and an objective is not one (it is defined in the case and
+    carries no `**Authorship**` field); the objectives sentence wants exactly
+    the rows the other one drops. Filtering here, as this function did between
+    2026-11-19 and 2026-11-25, left the objectives sentence reading a list its
+    own subject had been removed from.
+    """
+    if override:
+        candidate = Path(override)
+    else:
+        p = Path(head_path)
+        candidate = p.with_name(p.name.replace(".json", ".v5beta.json"))
+    if not candidate.is_file():
+        return []
+    try:
+        return load_manifest(str(candidate)).get("rows", []) or []
+    except (OSError, json.JSONDecodeError):
+        # Illuminate, never refuse: a bad v5 file loses the sentence's numbers,
+        # not the report.
+        print(f"warning: could not read {candidate} for authorship", file=sys.stderr)
+        return []
 
 
 def rows_by_id(manifest: dict) -> dict:
@@ -72,18 +297,20 @@ def read_config(path: str | None) -> dict:
         "specs": "specs/**/spec.md",
         "tasks": "specs/**/tasks.md",
         "offthread_ack": "off",
+        "intent_ack": "off",
     }
     if not path or not Path(path).is_file():
         return cfg
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         m = re.match(
-            r'^\s*(registry|specs|tasks|offthread_ack)\s*:\s*["\']?([^"\'#]+?)["\']?\s*(#.*)?$',
+            r'^\s*(registry|specs|tasks|offthread_ack|intent_ack)\s*:\s*["\']?([^"\'#]+?)["\']?\s*(#.*)?$',
             line,
         )
         if m:
             cfg[m.group(1)] = m.group(2).strip()
-    if cfg["offthread_ack"] not in ACK_CHOICES:
-        cfg["offthread_ack"] = "off"
+    for key in ("offthread_ack", "intent_ack"):
+        if cfg[key] not in ACK_CHOICES:
+            cfg[key] = "off"
     return cfg
 
 
@@ -106,7 +333,31 @@ def glob_to_regex(glob: str) -> re.Pattern:
 
 
 def norm(p: str) -> str:
-    return p.lstrip("./").replace("\\", "/")
+    """Separators forward, and a leading `./` dropped. Nothing else.
+
+    This was `p.lstrip("./")`, and `lstrip` takes a set of characters rather
+    than a prefix: it ate every leading dot and slash, so `.github/workflows/x`
+    normalized to `github/workflows/x`. The report printed that, and the blob
+    and hunk links were built from the same string, so they pointed at a path
+    the repository does not have. Both sides of the path matching run through
+    here, so the mangling cancelled out when two normalized paths were compared;
+    what it did not do is survive being read or clicked.
+    """
+    p = p.replace("\\", "/")
+    return p[2:] if p.startswith("./") else p
+
+
+def norm_root(p: str) -> str:
+    """The project root as a path prefix: ``""``, ``"."`` and ``"./"`` all mean
+    the repository root, and all three normalize to the empty prefix.
+
+    The prefix matching below leaned on the old `norm()` eating a bare dot:
+    `--config specassay-check-config.yml` with no `--project-root` makes the
+    project root exactly ".", and "" is what the matching needs. With `norm()`
+    no longer eating dots, the root says it here instead of relying on a bug.
+    """
+    p = norm(p).rstrip("/")
+    return "" if p == "." else p
 
 
 def norm_ws(s: str) -> str:
@@ -167,7 +418,7 @@ class Linker:
         self.pr_url = pr_url.rstrip("/")
         self.repo_url = m.group(1) if m else ""
         self.head_sha = head_sha or "HEAD"
-        self.prefix = norm(project_prefix).rstrip("/")
+        self.prefix = norm_root(project_prefix)
 
     def _repo_rel(self, project_rel: str) -> str:
         p = norm(project_rel)
@@ -182,6 +433,136 @@ class Linker:
         rr = self._repo_rel(project_rel)
         anchor = f"#L{line}" if line else ""
         return f"{self.repo_url}/blob/{self.head_sha}/{rr}{anchor}"
+
+
+# ---- who owns the requirements file ----
+
+# Where GitHub looks for the file, in the order it looks. The first one that
+# exists is the only one read.
+CODEOWNERS_PLACES = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
+
+# A handle as GitHub writes one: a user, or an organization's team. An owner
+# given as an email address is not printed: the comment is public, and a
+# handle is what a reader can act on.
+OWNER_HANDLE = re.compile(r"^@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:/[A-Za-z0-9._-]+)?$")
+
+
+def codeowners_regex(pattern: str) -> re.Pattern:
+    """One CODEOWNERS pattern as a regex over a repository-relative path.
+
+    The rules are the gitignore ones GitHub keeps: a pattern with a slash
+    anywhere but its end is anchored at the root, and one without matches at
+    any depth; a pattern that names a directory covers everything under it;
+    `*` stays inside one path segment and `**` crosses them. `docs/*` covers
+    the files directly in `docs` and not the ones nested below, which is
+    GitHub's own exception.
+    """
+    anchored = "/" in pattern.rstrip("/")
+    directory = pattern.endswith("/")
+    core = pattern.strip("/")
+    out, i, n = [], 0, len(core)
+    while i < n:
+        c = core[i]
+        if core.startswith("**/", i):
+            out.append("(?:.*/)?"); i += 3
+        elif core.startswith("**", i):
+            out.append(".*"); i += 2
+        elif c == "*":
+            out.append("[^/]*"); i += 1
+        elif c == "?":
+            out.append("[^/]"); i += 1
+        elif c == "\\" and i + 1 < n:
+            out.append(re.escape(core[i + 1])); i += 2
+        else:
+            out.append(re.escape(c)); i += 1
+    head = "^" if anchored else "^(?:.*/)?"
+    if directory:
+        tail = "/.*$"
+    elif core.endswith("/*"):
+        tail = "$"
+    else:
+        tail = "(?:/.*)?$"
+    return re.compile(head + "".join(out) + tail)
+
+
+def registry_owners(repo_root: str, registry_path: str) -> list:
+    """@covers AC-THREAD-20i -- the handles CODEOWNERS names for the registry.
+
+    Read by GitHub's own rules, so the comment names whoever GitHub would ask
+    for a review: the first of the three places that exists, and in it the
+    last pattern that matches. A last match with no owner beside it means the
+    file is deliberately unowned, and that is what is returned.
+
+    Any failure returns no owner. The comment reports and never refuses, and
+    the line this feeds is whole without a name in it.
+    """
+    path = norm(registry_path).lstrip("/")
+    if not path:
+        return []
+    text = None
+    for place in CODEOWNERS_PLACES:
+        try:
+            text = (Path(repo_root or ".") / place).read_text(
+                encoding="utf-8", errors="replace")
+            break
+        except OSError:
+            continue
+    if text is None:
+        return []
+    owners: list = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = re.split(r"(?<!\\)\s+", line)
+        pattern, rest = fields[0], fields[1:]
+        named = []
+        for token in rest:
+            if token.startswith("#"):
+                break
+            if OWNER_HANDLE.match(token) and token not in named:
+                named.append(token)
+        try:
+            if codeowners_regex(pattern).match(path):
+                owners = named
+        except re.error:
+            continue
+    return owners
+
+
+def registry_repo_path(cfg: dict, project_root: str, repo_root: str) -> str:
+    """The registry file as CODEOWNERS would name it: relative to the
+    repository root, where the config names it relative to the project."""
+    reg = norm(cfg.get("registry", ""))
+    if not reg:
+        return ""
+    pref = norm_root(project_root)
+    if pref and Path(pref).is_absolute():
+        try:
+            rel = Path(pref).resolve().relative_to(Path(repo_root or ".").resolve())
+        except ValueError:
+            return ""
+        pref = norm_root(rel.as_posix())
+    return f"{pref}/{reg}" if pref else reg
+
+
+def requirements_changed_line(owners: list) -> str:
+    """@covers AC-THREAD-20h, AC-THREAD-20i, AC-THREAD-20c
+
+    The one line that says this pull request is a different kind of thing: it
+    changes what the code is required to do. No counts, because the verdict
+    line above it carries them. Two sentences, so that the first reads whole
+    whether or not anyone is named in the second. The line asks: nothing here
+    or in any workflow checks who merges.
+    """
+    lead = "⚠️ This pull request changes what the code is required to do."
+    if not owners:
+        return f"{lead} Someone who owns the requirements should merge."
+    if len(owners) == 1:
+        who, verb = owners[0], "owns"
+    else:
+        who, verb = ", ".join(owners[:-1]) + " and " + owners[-1], "own"
+    return f"{lead} {who} {verb} the requirements file and should merge."
 
 
 # ---- classification ----
@@ -220,7 +601,7 @@ def classify_changed(changed: list, head: dict, cfg: dict, project_prefix: str =
     reg = norm(cfg.get("registry", ""))
     spec_re = glob_to_regex(cfg.get("specs", "specs/**/spec.md"))
     task_re = glob_to_regex(cfg.get("tasks", "specs/**/tasks.md"))
-    pref = norm(project_prefix).rstrip("/")
+    pref = norm_root(project_prefix)
 
     near, far = [], []
     for raw in changed:
@@ -282,8 +663,19 @@ def what_moved(base: dict, head: dict) -> dict:
 
 # ---- render ----
 
+def fold(summary: str, body: list) -> list:
+    """One click down. GitHub only renders Markdown inside <details> when a
+    blank line separates it from the tags, so the blank lines are load-bearing."""
+    while body and not body[-1].strip():
+        body = body[:-1]
+    return ["<details>", f"<summary>{summary}</summary>", ""] + body + ["", "</details>", ""]
+
+
 def render(base: dict, head: dict, near: list, far: list, ack: str,
-           link: Linker | None = None, project_root: str = "") -> str:
+           link: Linker | None = None, project_root: str = "",
+           intent_ack: str = "off", receipts: str = "",
+           authorship: list | None = None,
+           owners: list | None = None) -> str:
     moved = what_moved(base, head)
     h = rows_by_id(head)
     gate_ok = head.get("gate", {}).get("ok", True)
@@ -293,11 +685,142 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
     registry_moved = set(moved["minted"]) | {r["id"] for r in moved["restated"]}
     out = []
 
-    # Header — the name, then a single gate-state line (no color; the dot carries it).
-    out.append("## 🧵 Thread Report")
+    # What each moved row did, as one line per row. Built once and read twice:
+    # by the verdict line's counts and by the family tables. A row can do more
+    # than one thing (minted AND restated), so notes accumulate per ID.
+    move_note: dict = {}
+
+    def note(id_: str, text: str) -> None:
+        move_note.setdefault(id_, []).append(text)
+
+    landed: dict = {}  # status -> how many rows moved INTO it in this PR
+    carrier_only = 0
+    for c in moved["changes"]:
+        if c["kind"] == "status":
+            landed[c["to"]] = landed.get(c["to"], 0) + 1
+            note(c["id"], f"`{c['from']}` → {BADGE.get(c['to'],'')} **`{c['to']}`**")
+        else:
+            carrier_only += 1
+            got = []
+            if c.get("covers", 0) > 0:
+                got.append(f"+{c['covers']} `@covers` line")
+            if c.get("proofs", 0) > 0:
+                got.append(f"+{c['proofs']} test")
+            held = h.get(c["id"], {}).get("status", "")
+            note(c["id"], f"{', '.join(got)} · state unchanged: {BADGE.get(held,'')} `{held}`")
+    for i in moved["minted"]:
+        st = h.get(i, {}).get("status", "backlog")
+        move_note.setdefault(i, []).insert(0, f"🆕 new ({BADGE.get(st,'')} `{st}`)")
+    for r in moved["restated"]:
+        note(r["id"], "✍️ reworded")
+    for i in moved["retired"]:
+        note(i, "🪦 retired (the ID is never reused)")
+
+    # Header — the name, then one line a reader can take in whole: what to do
+    # next, and the counts that say what this change did. Everything else folds.
+    #
+    # @covers FR-THREAD-20, AC-THREAD-20a, AC-THREAD-20c -- ruled 2026-10-02:
+    # the first line a stranger reads says the next action in plain words, and
+    # every count agrees in number with itself. The house words moved to the
+    # footer's "Words used here", where a reader meets each one with its
+    # definition beside it rather than in the line they read first.
+    #
+    # @covers AC-THREAD-20e -- the name and the plain line that says what the
+    # comment is are ONE source line, because AC-THREAD-10 holds the verdict to
+    # the second non-empty line and nothing may sit between the two. The break
+    # and the small type are inline markup inside the heading; no dash of any
+    # kind joins the name to the line.
+    out.append(f"## {REPORT_NAME}<br><sub>{REPORT_PLAIN_LINE}</sub>")
     out.append("")
-    out.append("🟢 **Golden Thread intact**" if gate_ok else "🔴 **Golden Thread broken**")
+    # A required tick is unticked the moment this report renders: a tick attests
+    # to a specific head, and the report reposts on every push. So a required
+    # ceremony with anything to acknowledge is, here, always waiting on a person.
+    required_box = bool(
+        (ack == "required" and far) or (intent_ack == "required" and moved["restated"])
+    )
+    # Amended 2026-11-28: an added or a retired requirement needs a person too,
+    # as a reworded one always did. The line under the verdict says of all three
+    # that someone who owns the requirements should merge, and a green verdict
+    # above that line would contradict it. Only these words change: no status is set from
+    # them and no workflow reads them.
+    requirements_changed = bool(
+        moved["minted"] or moved["retired"] or moved["restated"]
+    )
+    needs_person = requirements_changed or required_box
+    if not gate_ok:
+        verdict = "🔴 **Do not merge yet**"
+    elif needs_person:
+        verdict = "🟡 **Needs a person**"
+    else:
+        verdict = "🟢 **Ready to review**"
+    tally = []
+    if landed.get("proven"):
+        n = landed["proven"]
+        tally.append(f"**{n}** now {'has' if n == 1 else 'have'} a test")
+    if landed.get("tracked-debt"):
+        n = landed["tracked-debt"]
+        tally.append(f"**{n}** now {'has' if n == 1 else 'have'} a declared debt")
+    if landed.get("GAP"):
+        n = landed["GAP"]
+        tally.append(f"**{n}** {'has' if n == 1 else 'have'} neither")
+    if landed.get("backlog"):
+        tally.append(f"**{landed['backlog']}** back to not started")
+    if moved["minted"]:
+        n = len(moved["minted"])
+        tally.append(f"**{n}** new {'requirement' if n == 1 else 'requirements'}")
+    if moved["retired"]:
+        tally.append(f"**{len(moved['retired'])}** retired")
+    if moved["restated"]:
+        tally.append(f"**{len(moved['restated'])}** reworded")
+    if carrier_only:
+        tally.append(f"**{carrier_only}** gained code or a test, state unchanged")
+    if not tally:
+        tally.append("**no requirements changed**")
+    if far:
+        n = len(far)
+        # The plural bug this pass fixes: a count of one printed "files".
+        noun = "file" if n == 1 else "files"
+        tally.append(f"**{n}** changed {noun} no requirement claims")
+    else:
+        tally.append("**every changed file is claimed**")
+    out.append(" · ".join([verdict] + tally))
     out.append("")
+    # @covers FR-THREAD-30, AC-THREAD-30a -- the first thing under the verdict,
+    # because a reader who has just been told not to merge is owed the reason
+    # before anything else on the page.
+    refused = refusal_line(head)
+    if refused:
+        out.append(refused)
+        out.append("")
+    # @covers AC-THREAD-20h -- directly under the verdict, and on a refused run
+    # after the line that says what refused, which AC-THREAD-30a keeps first.
+    if requirements_changed:
+        out.append(requirements_changed_line(owners or []))
+        out.append("")
+    # @covers FR-THREAD-30, AC-THREAD-30b
+    if authorship is not None:
+        objectives = objectives_line(authorship, head)
+        if objectives:
+            out.append(objectives)
+            out.append("")
+    # @covers FR-GATE-160, AC-GATE-160d -- above the table, unfolded, so who
+    # authored the registry is read without opening anything.
+    #
+    # The objective rows come out here: the sentence counts who authored the
+    # project's requirements, and an objective is defined in the case and
+    # carries no `**Authorship**` field to fill in. A list that was non-empty
+    # and is now empty held nothing but objectives, in which case there are no
+    # requirements to count and the sentence is left out rather than reporting
+    # a registry it cannot see.
+    if authorship is not None:
+        requirements = [r for r in authorship if r.get("tier") != "objective"]
+        if requirements or not authorship:
+            out.append(authorship_sentence(requirements))
+            out.append("")
+    carries_none = carries_none_sentence(head)
+    if carries_none:
+        out.append(carries_none)
+        out.append("")
 
     def fmt_id(id_: str) -> str:
         row = h.get(id_)
@@ -319,60 +842,31 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
                     hits.append((kind, p))
         return hits
 
-    def carrier_suffix(id_: str) -> str:
-        hits = changed_carriers(id_)
-        if not hits:
-            return ""
-        parts = []
-        for _kind, p in hits:
-            label = p.rsplit("/", 1)[-1]
-            parts.append(f"[`{label}`]({link.file_hunk(p)})" if (link and link.ok) else f"`{label}`")
-        return " · " + " ".join(parts)
+    def changed_in(id_: str) -> str:
+        """Where in this PR the change that moved this row lives — the carrier
+        files it touched, or the registry file when the move was a mint or a
+        restatement. The word `none` when the move came from a file carrying no
+        mark of its own (a task line gaining a **Carries**, say): the table says
+        the row moved, and does not invent a link it cannot stand behind.
 
-    def changed_marker(id_: str) -> str:
-        """`◀ changed` — linked to the diff that moved this row. A carrier change
-        points at the carrier's diff hunk (proof preferred, then `@covers`); a
-        registry move (restated wording / minted) points at the registry file's
-        diff, since that's where the change lives."""
-        if not (link and link.ok):
-            return "◀ changed"
+        @covers AC-THREAD-20j -- this cell held an em dash until 2026-11-28. The
+        word reads as absence where a dash read as punctuation, and it was the
+        last em dash in the comment's own words."""
         hits = changed_carriers(id_)
         if hits:
-            return f"[◀ changed]({link.file_hunk(hits[0][1])})"
+            return " ".join(
+                f"[`{p.rsplit('/', 1)[-1]}`]({link.file_hunk(p)})" if (link and link.ok)
+                else f"`{p.rsplit('/', 1)[-1]}`"
+                for _kind, p in hits
+            )
         if id_ in registry_moved:
             reg = (h.get(id_) or {}).get("registry", {}).get("path")
             if reg:
-                return f"[◀ changed]({link.file_hunk(reg)})"
-        return "◀ changed"
+                label = reg.rsplit("/", 1)[-1]
+                return f"[`{label}`]({link.file_hunk(reg)})" if (link and link.ok) else f"`{label}`"
+        return "none"
 
-    # 1. What moved
-    out.append("### What moved")
-    lines = []
-    for c in moved["changes"]:
-        if c["kind"] == "status":
-            lines.append(
-                f"- {BADGE.get(c['to'],'')} **{fmt_id(c['id'])}** — `{c['from']}` → "
-                f"**`{c['to']}`**{carrier_suffix(c['id'])}".rstrip()
-            )
-        else:
-            got = []
-            if c.get("covers", 0) > 0:
-                got.append(f"+{c['covers']} `@covers`")
-            if c.get("proofs", 0) > 0:
-                got.append(f"+{c['proofs']} proof")
-            lines.append(
-                f"- **{fmt_id(c['id'])}** — carrier added ({', '.join(got)}), "
-                f"status held{carrier_suffix(c['id'])}"
-            )
-    for i in moved["minted"]:
-        st = h.get(i, {}).get("status", "backlog")
-        lines.append(f"- 🆕 **{fmt_id(i)}** — minted ({st})")
-    for i in moved["retired"]:
-        lines.append(f"- 🪦 **`{i}`** — retired (tombstoned)")
-    out.append("\n".join(lines) if lines else "_No status changes in this PR._")
-    out.append("")
-
-    # 1b. Intent Changed — restated intents + blast-radius re-confirm list
+    # 1. Intent Changed — restated statements of intent + blast-radius re-confirm list
     if moved["restated"]:
         _carrier_cache: dict = {}
 
@@ -391,17 +885,30 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
             label = p.rsplit("/", 1)[-1] + (f":{target}" if target else "")
             return f"[`{label}`]({link.blob_line(p, target)})" if (link and link.ok) else f"`{label}`"
 
-        out.append("### Intent Changed")
+        # The two honest shapes of an intent PR, told apart by the carriers:
+        # a discovery PR moves them in the same PR as the restatement (coherent),
+        # an intent-first PR leaves them untouched (they owe a re-confirm).
+        changed_set = {n["path"] for n in near} | {f["path"] for f in far}
+
+        def updated_mark(p: str, inline: bool = False) -> str:
+            if p not in changed_set:
+                return ""
+            label = "changed here" if inline else "◀ changed in this pull request"
+            body = f"[{label}]({link.file_hunk(p)})" if (link and link.ok) else label
+            return f" ({body})" if inline else f" · {body}"
+
+        out.append("### Reworded requirements")
         n = len(moved["restated"])
-        lead = "intent was" if n == 1 else "intents were"
+        noun = "requirement was" if n == 1 else "requirements were"
+        poss = "Its" if n == 1 else "Their"
         out.append(
-            f"⚠️ {n} {lead} restated — its wording moved under the code and tests "
-            "written against the old text. Re-confirm each still satisfies the new statement."
+            f"⚠️ {n} {noun} reworded. {poss} code and tests were written against the "
+            "old wording, so check that each still satisfies the new one."
         )
         out.append("")
         for r in moved["restated"]:
             id_ = r["id"]
-            out.append(f"- **{fmt_id(id_)}** — restated")
+            out.append(f"- **{fmt_id(id_)}**: reworded")
             out.append(f"  - was: _{strip_id_prefix(id_, r['was'])}_")
             out.append(f"  - now: _{strip_id_prefix(id_, r['now'])}_")
             row = h.get(id_) or {}
@@ -412,7 +919,7 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
             arrived = concrete_tokens(r["now"]) - concrete_tokens(r["was"])
 
             if not carriers:
-                out.append("  - _no code or tests to re-confirm (backlog intent)._")
+                out.append("  - _no code or tests to check yet; this requirement is not started._")
                 continue
 
             # Look for an old concrete value still living in a carrier (Tier 1).
@@ -427,92 +934,134 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
                             break
 
             if hits:  # Tier 1 — pinpointed
-                out.append("  - re-confirm:")
+                out.append("  - check:")
                 for (p, ln) in carriers:
                     if (p, ln) in hits:
                         matched, mline = hits[(p, ln)]
-                        out.append(f"    - {clink(p, ln, mline)} — ⚠ still contains the old `{matched}`")
+                        out.append(f"    - {clink(p, ln, mline)} · ⚠ still contains the old `{matched}`{updated_mark(p)}")
                     else:
-                        out.append(f"    - {clink(p, ln)}")
+                        out.append(f"    - {clink(p, ln)}{updated_mark(p)}")
             elif left:  # Tier 2 — value changed, not found verbatim
                 chg = "`" + "`, `".join(sorted(left)) + "`"
-                to = (" → `" + "`, `".join(sorted(arrived)) + "`") if arrived else ""
+                to = (" to `" + "`, `".join(sorted(arrived)) + "`") if arrived else ""
                 out.append(
-                    f"  - _Value {chg}{to} changed, but not found verbatim in the "
-                    "code or tests — re-confirm by reading._"
+                    f"  - _The value changed from {chg}{to}, and neither appears "
+                    "literally in the code or tests. Check by reading._"
                 )
-                out.append("  - re-confirm: " + " · ".join(clink(p, ln) for (p, ln) in carriers))
+                out.append("  - check: " + " · ".join(f"{clink(p, ln)}{updated_mark(p, inline=True)}" for (p, ln) in carriers))
             else:  # Tier 3 — prose / semantic, the default
                 out.append(
-                    "  - _Prose change — no literal value to pin down; re-confirm the "
-                    "code and its test by reading them against the new wording._"
+                    "  - _Wording only, with no value to search for. Read the code "
+                    "and its test against the new wording._"
                 )
-                out.append("  - re-confirm: " + " · ".join(clink(p, ln) for (p, ln) in carriers))
+                out.append("  - check: " + " · ".join(f"{clink(p, ln)}{updated_mark(p, inline=True)}" for (p, ln) in carriers))
+        # Affirm rung: escalate re-confirmation to a human tick via `intent_ack`.
+        if intent_ack == "record":
+            out.append("")
+            out.append("- [ ] **Every reworded requirement still holds: its code and tests checked.** _(tick to record; informational)_")
+        elif intent_ack == "required":
+            out.append("")
+            out.append("- [ ] **Every reworded requirement still holds: its code and tests checked.** _(a human must tick this before merge, `intent_ack: required`)_")
         out.append("")
 
-    # 2. Thread Status, per domain the PR touched (untouched backlog rows hidden)
-    restated_ids = {r["id"] for r in moved["restated"]}
-    touched = sorted({domain_of(c["id"]) for c in moved["changes"]}
-                     | {domain_of(i) for i in moved["minted"]}
-                     | {domain_of(i) for i in restated_ids})
-    if touched:
-        out.append("### Thread Status")
-        moved_ids = {c["id"] for c in moved["changes"]} | set(moved["minted"]) | restated_ids
-        for dom in touched:
-            fam = [r for r in head.get("rows", []) if domain_of(r["id"]) == dom]
-            type_rank = {"US": 0, "FR": 1, "NFR": 2, "AC": 3}
-            fam.sort(key=lambda r: (type_rank.get(r["id"].split("-")[0], 9), r["id"]))
-            shown = [r for r in fam if r["status"] != "backlog" or r["id"] in moved_ids]
-            hidden = len(fam) - len(shown)
-            out.append(f"**{dom}**")
-            out.append("")
-            out.append("| ID | Status | |")
-            out.append("|----|--------|--|")
-            for r in shown:
-                mark = changed_marker(r["id"]) if r["id"] in moved_ids else ""
-                out.append(f"| {fmt_id(r['id'])} | {BADGE.get(r['status'],'')} {r['status']} | {mark} |")
-            if hidden:
-                noun = "row" if hidden == 1 else "rows"
-                out.append(f"\n<sub>+{hidden} untouched backlog {noun} not shown.</sub>")
-            out.append("")
+    # 2. What moved — the family tables. One section, not two: the table carries
+    # the move AND the state, so the reader is not told the same fact twice. Only
+    # rows this PR moved are listed; the rest of each family is footnoted with its
+    # status counts, so the state is still there without the reading.
+    type_rank = {"US": 0, "FR": 1, "NFR": 2, "AC": 3}
+    moved_ids = set(move_note)
+    if moved_ids:
+        families: dict = {}
+        for id_ in moved_ids:
+            families.setdefault(domain_of(id_), []).append(id_)
+        fam_count = len(families)
+        row_noun = "requirement" if len(moved_ids) == 1 else "requirements"
+        fam_noun = "area" if fam_count == 1 else "areas"
+        body = []
+        for dom in sorted(families):
+            ids = sorted(families[dom], key=lambda i: (type_rank.get(i.split("-")[0], 9), i))
+            body.append(f"**{dom}**")
+            body.append("")
+            body.append("| ID | What changed | Where |")
+            body.append("|----|--------------|-------|")
+            for id_ in ids:
+                body.append(
+                    f"| {fmt_id(id_)} | {' · '.join(move_note[id_])} | {changed_in(id_)} |"
+                )
+            rest: dict = {}
+            for r in head.get("rows", []):
+                if domain_of(r["id"]) == dom and r["id"] not in moved_ids:
+                    rest[r["status"]] = rest.get(r["status"], 0) + 1
+            if rest:
+                total = sum(rest.values())
+                noun = "requirement" if total == 1 else "requirements"
+                breakdown = ", ".join(
+                    f"{rest[st]} {BADGE.get(st,'')} {st}"
+                    for st in sorted(rest, key=lambda k: (-rest[k], k))
+                )
+                body.append(
+                    f"\n<sub>+{total} {noun} in this area did not change, not listed: "
+                    f"{breakdown}.</sub>"
+                )
+            body.append("")
+        out.extend(fold(
+            f"<b>What changed</b>: {len(moved_ids)} {row_noun} in {fam_count} {fam_noun}",
+            body,
+        ))
 
-    # 3. Off thread
-    out.append("### Off Thread")
+    # 3. Off thread. The list folds; the human tick does not — a checkbox nobody
+    # can see is not a ceremony, and `offthread_ack: required` holds a merge on it.
     if far:
         n = len(far)
-        verb = "sits" if n == 1 else "sit"
         noun = "file" if n == 1 else "files"
         pron = "it" if n == 1 else "them"
-        out.append(
-            f"{n} changed {noun} {verb} **off the thread** — changed, but nothing "
-            f"in {pron} carries a mark tying it to an intent this PR moved. Not a defect "
-            "(a refactor and unwanted scope look identical here); just worth a glance:"
-        )
-        out.append("")
+        body = [
+            f"Changed, but nothing in {pron} names a requirement this pull request "
+            "moved. Not a defect: a refactor and unwanted scope look the same here. "
+            "Worth a glance:",
+            "",
+        ]
         for f in far:
-            p = f["path"]
-            if link and link.ok:
-                out.append(f"- [`{p}`]({link.file_hunk(p)})")
-            else:
-                out.append(f"- `{p}`")
-        out.append("")
+            fp = f["path"]
+            body.append(f"- [`{fp}`]({link.file_hunk(fp)})" if (link and link.ok) else f"- `{fp}`")
+        out.extend(fold(
+            f"<b>Changed files no requirement claims</b>: {n} {noun}", body))
         if ack == "record":
-            out.append("> ☐ **These untraced changes are incidental.** _(tick to record — informational)_")
+            out.append("- [ ] **These unclaimed changes are incidental.** _(tick to record; informational)_")
+            out.append("")
         elif ack == "required":
-            out.append("> ☐ **These untraced changes are incidental.** _(a human must tick this before merge — `offthread_ack: required`)_")
+            out.append("- [ ] **These unclaimed changes are incidental.** _(a human must tick this before merge, `offthread_ack: required`)_")
+            out.append("")
     else:
-        out.append("_Every changed file carries a mark tying it to an intent. Nothing sits off the thread._")
-    out.append("")
+        out.append("_Every changed file names a requirement. Nothing is unclaimed._")
+        out.append("")
+
+    # 4. Receipts — the run behind the report. A receipt, not a headline.
+    if receipts.strip():
+        out.extend(fold("<b>The run behind this report</b>",
+                        receipts.rstrip().split("\n")))
 
     out.append("---")
+    # @covers FR-THREAD-20, AC-THREAD-20b -- no house word, here or above, and
+    # no list of words to teach. Ruled 2026-10-02: SpecAssay speaks in
+    # requirements, tests and pull requests. Until 2026-11-28 this line defined
+    # three house words; the comment prints none of them now, so it needs no
+    # glossary.
+    #
+    # @covers AC-THREAD-20f, AC-THREAD-20g -- the footer says what blocks and
+    # what never does, and its hint describes the setting in words: a reader
+    # who has not opened the config is not handed one of its keys. The tick
+    # lines above still end in theirs, which AC-THREAD-20d holds.
     ack_note = (
-        "Set `offthread_ack: record|required` in the SpecAssay config to add a human tick."
+        "The SpecAssay config can ask a person to tick off the unclaimed files, "
+        "for the record or before merge."
         if ack == "off"
-        else f"Off-thread acknowledgement: **{ack}**."
+        else f"Acknowledgement of unclaimed files: **{ack}**."
     )
     out.append(
-        "<sub>Thread Report **illuminates; it does not refuse.** "
-        f"\"Off thread\" is a visibility call, not a gate. {ack_note}</sub>"
+        "<sub>This comment reports; it never blocks. The check blocks when the "
+        "Gate refuses. A changed file no requirement "
+        f"claims is a note, not a failure. {ack_note}</sub>"
     )
     return "\n".join(out).rstrip() + "\n"
 
@@ -526,20 +1075,32 @@ def read_changed(arg: str) -> list:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Emit a Thread Report (Markdown).")
+    ap = argparse.ArgumentParser(description=f"Emit a {REPORT_NAME} (Markdown).")
     ap.add_argument("--base", required=True, help="base-branch trace-manifest.json")
     ap.add_argument("--head", required=True, help="PR-head trace-manifest.json")
     ap.add_argument("--changed-files", required=True, help="file with one changed path per line, or - for stdin")
     ap.add_argument("--config", default=None, help="specassay-check-config.yml (registry/specs/tasks/offthread_ack)")
+    ap.add_argument("--head-v5", default=None,
+                    help="PR-head trace-manifest.v5beta.json, which carries authorship; "
+                         "defaults to the v5 sibling of --head")
     ap.add_argument("--project-root", default=None,
                     help="project dir within the repo (e.g. examples/example-app); "
                          "defaults to the --config file's directory. Bridges repo-relative "
                          "changed paths to the project-relative manifest paths.")
+    ap.add_argument("--repo-root", default=None,
+                    help="the repository root, where CODEOWNERS is looked for; "
+                         "defaults to the current directory")
     ap.add_argument("--pr-url", default=None,
                     help="PR URL (https://github.com/o/r/pull/N); enables file/ID links")
     ap.add_argument("--head-sha", default=None, help="head commit SHA for blob (ID) links")
     ap.add_argument("--offthread-ack", default=None, choices=ACK_CHOICES,
                     help="the affirm ceremony on the off-thread list; overrides the config key")
+    ap.add_argument("--intent-ack", default=None, choices=ACK_CHOICES,
+                    help="the affirm ceremony on restated intent; overrides the config key")
+    ap.add_argument("--receipts", default=None,
+                    help="a Markdown file whose contents render folded at the end of the "
+                         "report (a gate log, a toolchain line). The report never reads or "
+                         "reformats it; a receipt belongs under one click, not in the lead.")
     ap.add_argument("--out", default="-", help="write report here (default stdout)")
     args = ap.parse_args()
 
@@ -553,10 +1114,25 @@ def main() -> int:
     project_root = project_root or ""
 
     ack = args.offthread_ack if args.offthread_ack is not None else cfg.get("offthread_ack", "off")
+    intent_ack = args.intent_ack if args.intent_ack is not None else cfg.get("intent_ack", "off")
     link = Linker(args.pr_url, args.head_sha, project_root) if args.pr_url else None
 
+    receipts = ""
+    if args.receipts:
+        try:
+            receipts = Path(args.receipts).read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            # Illuminate, never refuse: a missing receipt loses the appendix, not
+            # the report, and says so on stderr rather than in the reader's face.
+            print(f"warning: --receipts {args.receipts}: {exc}", file=sys.stderr)
     near, far = classify_changed(changed, head, cfg, project_root)
-    report = render(base, head, near, far, ack, link, project_root)
+    repo_root = args.repo_root or "."
+    owners = registry_owners(
+        repo_root, registry_repo_path(cfg, project_root, repo_root))
+    report = render(base, head, near, far, ack, link, project_root,
+                    intent_ack=intent_ack, receipts=receipts,
+                    authorship=authorship_rows(args.head, args.head_v5),
+                    owners=owners)
 
     if args.out == "-":
         sys.stdout.write(report)

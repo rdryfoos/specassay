@@ -1,0 +1,161 @@
+name: SpecAssay
+
+# Installed by `bash .specify/extensions/specassay-check/scripts/install-ci.sh`.
+# One file, two jobs, and nothing for you to wire up:
+#
+#   specassay-report
+#                  on every pull request: runs the Gate on the PR head and on the
+#                  base commit, posts one sticky SpecAssay Report comment saying what
+#                  the change did to your promises, sets the ack status when your
+#                  config asks for a human tick, and then fails the job if the
+#                  Gate refused. The comment always posts, even when the Gate is
+#                  broken, so a reviewer reads what broke in thread terms; the
+#                  red check is the block, never the comment.
+#
+#   ack-gate       when that comment is edited: re-reads the tick boxes and
+#                  updates the specassay/ack commit status. Inert unless your
+#                  config sets offthread_ack or intent_ack to `required`.
+#
+# A local Gate run is still worth having (`check-traceability.sh` before you
+# push, or the after_implement hook), but local runs are hygiene: this workflow
+# is the one that protects the thread, because it runs whether or not the author
+# has the tool installed.
+
+on:
+  pull_request:
+  # Also gate pushes to your protected branch by naming it here. Left commented
+  # out rather than guessed, because only you know what your branch is called:
+  # push:
+  #   branches: [main]
+  issue_comment:
+    types: [edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+env:
+  # The project root, relative to the repository root. "." for the usual case:
+  # one project, at the top of the repo. Point it at a subdirectory if your
+  # registry and config live in one.
+  SPECASSAY_PROJECT: "."
+
+jobs:
+  # Named for the comment it posts. This is the name a pull request's list of
+  # checks shows. It was `thread-report` until November 2026; if your branch rules
+  # require that check by name, change the name there when you take this file.
+  specassay-report:
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the PR head, with history for the base
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gate on the head and the base, and build the SpecAssay Report
+        run: |
+          set -euo pipefail
+          EXT="${SPECASSAY_PROJECT%/}/.specify/extensions/specassay-check"
+          EXT="${EXT#./}"
+          if [ ! -f "$EXT/scripts/ci-thread-report.sh" ]; then
+            echo "::error::No SpecAssay extension at $EXT. Install it (specify bundle install specassay) and commit .specify/, or set SPECASSAY_PROJECT to the project root."
+            exit 1
+          fi
+          # One script, so that what runs here is what the bundle's own
+          # end-to-end test runs. It writes head.json, base.json, changed.txt and
+          # report.md, and does not fail on a broken thread: the refusal is in
+          # head.json, and the last step below is what turns it into a red check.
+          bash "$EXT/scripts/ci-thread-report.sh" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --out-dir /tmp/specassay \
+            --project "$SPECASSAY_PROJECT" \
+            --pr-url "${{ github.event.pull_request.html_url }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}"
+          echo "----- report -----"; cat /tmp/specassay/report.md
+
+      - name: Post or update the SpecAssay Report comment
+        uses: actions/github-script@v7
+        env:
+          REPORT_PATH: /tmp/specassay/report.md
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- specassay-thread-report -->';
+            const body = marker + '\n' + fs.readFileSync(process.env.REPORT_PATH, 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Ack status, when your config asks for a human tick
+        uses: actions/github-script@v7
+        env:
+          REPORT_PATH: /tmp/specassay/report.md
+        with:
+          script: |
+            // Required ack boxes render as task-list items whose suffix names the
+            // `..._ack: required` key. A fresh post is always unticked, so the
+            // status starts red; the ack-gate job below flips it when a human
+            // ticks. No required boxes means no status at all.
+            const fs = require('fs');
+            const body = fs.readFileSync(process.env.REPORT_PATH, 'utf8');
+            const required = body.match(/^- \[[ x]\] .*required`\)_\s*$/gm) || [];
+            if (required.length === 0) return;
+            const unticked = required.filter(l => l.startsWith('- [ ]')).length;
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: context.payload.pull_request.head.sha,
+              context: 'specassay/ack',
+              state: unticked ? 'failure' : 'success',
+              description: unticked
+                ? `${unticked} tick(s) needed: tick the box in the comment on this pull request`
+                : 'All ticks given',
+              target_url: context.payload.pull_request.html_url,
+            });
+
+      - name: Gate verdict, posted separately from the report
+        run: |
+          set -euo pipefail
+          ok=$(python3 -c "import json; print(json.load(open('/tmp/specassay/head.json')).get('gate',{}).get('ok', True))")
+          if [ "$ok" != "True" ]; then
+            echo "::error::Requirements check failed. See the comment on this pull request."
+            python3 -c "import json; [print(' -', f.get('kind'), f.get('detail','')) for f in json.load(open('/tmp/specassay/head.json')).get('gate',{}).get('failures',[])]"
+            exit 1
+          fi
+          echo "Requirements check passed."
+
+  ack-gate:
+    if: github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, 'specassay-thread-report')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-read the ticks, update the status
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // A tick attests to a specific head, not to the pull request forever:
+            // the report reposts on every push, which resets the boxes.
+            const body = context.payload.comment.body || '';
+            const required = body.match(/^- \[[ x]\] .*required`\)_\s*$/gm) || [];
+            if (required.length === 0) return;
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo,
+              pull_number: context.payload.issue.number,
+            });
+            const unticked = required.filter(l => l.startsWith('- [ ]')).length;
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: pr.head.sha,
+              context: 'specassay/ack',
+              state: unticked ? 'failure' : 'success',
+              description: unticked
+                ? `${unticked} tick(s) needed: tick the box in the comment on this pull request`
+                : 'All ticks given',
+              target_url: pr.html_url,
+            });
