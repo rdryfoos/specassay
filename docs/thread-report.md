@@ -38,10 +38,13 @@ down**. The examples below come from green
 off tracked debt (`AC-SYNC-02`, the disjoint-field merge) by adding the proof
 that was owed, and dropped in a small `metrics.py` along the way.
 
-**The quoted blocks that come from that pull request are captures**, taken before
-the rename. They show the old title and the dashes the comment used to print, and
-they stay as captured until a published release prints the new text and the page
-is recaptured from it. The prose around them describes the comment as it is now.
+**The quoted blocks that come from that pull request are captures**, taken
+2026-11-28 from the comment the published release posted there, after the branch
+was brought level with `main`. The reworded-requirement block under section 1 is
+a capture too, taken the same day from
+[PR #3](https://github.com/rdryfoos/specassay/pull/3). One thing is trimmed in
+all of them: the comment links every ID and file, and the links are taken out
+here so the lines fit a page. Nothing else is changed.
 
 **A note on why it is shaped this way.** The first report to render on a
 real estate (Chalkup, 2026-09-17) was longer than a reviewer would read: every
@@ -53,7 +56,7 @@ below are display, not truth. Nothing was dropped, only collapsed.
 ### The verdict line
 
 ```
-## 🧵 Thread Report
+## SpecAssay Report<br><sub>What this change was asked to do, and what it changed that no requirement asked for.</sub>
 
 🟢 **Ready to review** · **1** now has a test · **1** changed file no requirement claims
 ```
@@ -196,15 +199,14 @@ passing:
 
 ```
 ### Reworded requirements
-⚠️ 1 requirement was reworded. Its code and tests were written against the old
-wording, so check that each still satisfies the new one.
+⚠️ 1 requirement was reworded. Its code and tests were written against the old wording, so check that each still satisfies the new one.
 
-- **AC-SYNC-01** — reworded
-  - was: _A change made offline appears on a second device within 5s of reconnect._
-  - now: _A change made offline appears on a second device within 3s of reconnect._
+- **`AC-SYNC-01`**: reworded
+  - was: _A change made offline appears on a second device within 5s of reconnect_
+  - now: _A change made offline appears on a second device within 3s of reconnect_
   - check:
-    - `sync.py:51`
-    - `test_sync.py:37` — ⚠ still contains the old `5s`
+    - `sync.py:49`
+    - `test_sync.py:37` · ⚠ still contains the old `5s`
 ```
 
 Detection is whitespace-insensitive (a reflow or a typo in spacing is not a
@@ -265,7 +267,7 @@ is stated twice. For each **area** the pull request touched (the middle ID token
 
 ```
 <details>
-<summary><b>What changed</b> — 1 requirement in 1 area</summary>
+<summary><b>What changed</b>: 1 requirement in 1 area</summary>
 
 **SYNC**
 
@@ -303,12 +305,11 @@ this change moved:
 
 ```
 <details>
-<summary><b>Changed files no requirement claims</b> — 1 file</summary>
+<summary><b>Changed files no requirement claims</b>: 1 file</summary>
 
-Changed, but nothing in it names a requirement this pull request moved. Not a
-defect: a refactor and unwanted scope look the same here. Worth a glance:
+Changed, but nothing in it names a requirement this pull request moved. Not a defect: a refactor and unwanted scope look the same here. Worth a glance:
 
-- src/metrics.py
+- `src/metrics.py`
 
 </details>
 ```
