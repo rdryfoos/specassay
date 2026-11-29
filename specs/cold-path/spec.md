@@ -35,6 +35,9 @@ the 2026-09-26 cold-path ledger, one gap per row and one pull request per gap.
     and `test_AC_COLD_30a_a_project_in_a_subdirectory_gets_its_own_root`.
   - AC-COLD-30b — proven by `test_AC_COLD_30b_a_differing_workflow_is_refused_not_overwritten`.
   - AC-COLD-30c — proven by `test_AC_COLD_30c_the_shipped_workflow_is_not_this_repository_s_own`.
+  - AC-COLD-30d — proven by
+    `test_AC_COLD_30d_the_shipped_workflow_names_every_action_by_commit`, which
+    also holds that its own reader refuses a tag, a branch and a short hash.
 - FR-COLD-40 — The cold path is proved by performing it. Shipped:
   `extensions/specassay-check/tests/test_cold_path_end_to_end.py`, run by
   `self-gate.yml` on every pull request and every push to main, and the sequence it

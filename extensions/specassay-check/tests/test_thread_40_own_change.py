@@ -228,6 +228,30 @@ def test_AC_THREAD_40b_one_changed_word_is_still_a_rewording(project, tmp_path):
     assert "🟡 **Needs a person**" in report
 
 
+@pytest.mark.parametrize("older, newer", [
+    # A bold ID and a whole-bold declaration: the two stray pairs the older
+    # Gate left, against the clean statement the newer one writes.
+    ("US-DEMO-10** ** As a cook, I can see the timer.",
+     "US-DEMO-10 As a cook, I can see the timer."),
+    # The colon inside the bold: not read by the older Gate, so still there.
+    ("US-DEMO-10 — As a cook, I can see the timer. **Serves:** OBJ-COOK-10, OBJ-COOK-20",
+     "US-DEMO-10 — As a cook, I can see the timer."),
+    # Brackets: the older Gate cut the declaration and left the bracket open.
+    ("US-DEMO-10 — As a cook, I can see the timer (",
+     "US-DEMO-10 — As a cook, I can see the timer"),
+], ids=["stray-pairs", "colon-inside-the-bold", "open-bracket"])
+def test_AC_THREAD_40b_an_older_gates_statement_is_the_same_promise(tmp_path, older, newer):
+    """Upgrade day. The base manifest is written by the Gate the base commit
+    has installed and the head's by the new one, which reads more spellings
+    and leaves fewer marks. The statements differ; the promise does not."""
+    def manifest(statement):
+        return {"gate": {"ok": True}, "rows": [{
+            "id": "US-DEMO-10", "type": "US", "status": "backlog",
+            "statement": statement, "proofs": [], "implementations": []}]}
+    report = _report(tmp_path, manifest(older), manifest(newer))
+    assert "reworded" not in report, report
+
+
 CASE = """# The case
 
 ## What are you betting?

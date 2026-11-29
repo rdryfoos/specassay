@@ -34,8 +34,41 @@ now says so too. The words match the count: `unserved objective: … nothing
 serves it`, and `2 that nothing serves`. If you match on the old text, change
 the match; the finding's kind, `objective-unserved`, is unchanged.
 
-**Why the patch digit.** Nothing here refuses a run that passed before. False
-findings are removed and two sentences change their words.
+**A `Serves` declaration is read however a hand writes it, and cut whole.**
+`**Serves:** OBJ-X`, with the colon inside the bold, was not read as a
+declaration at all: the story read as serving nothing and nothing said why. It
+is read now. A declaration written bold as a whole (`**Serves OBJ-X.**`) or in
+brackets was read but left a stray pair of asterisks or a bracket in the
+statement; it is now cut with its marks. The word in a sentence, with no
+objective after it, is still prose.
+
+**This one can turn a passing run red.** If a line of yours wrote the
+declaration with the colon inside the bold and named an objective your case does
+not hold, that line was never checked. It is checked now, and the Gate refuses
+it as it refuses any other declaration naming an objective the case does not
+hold. The refusal names the row and the objective.
+
+**A bold ID leaves nothing behind.** A registry that writes `- **US-X-10** …`
+had every statement begin with the ID and a stray closing pair of asterisks,
+tier on or off. The statement in your manifest loses those marks on the next
+run. The comment does not call that a rewording: bold marks are not words.
+
+**The shipped workflow names its actions by commit**, with the release beside
+each:
+`actions/checkout` at v4.4.0 <!-- specassay:pinned actions/checkout -->
+and
+`actions/github-script` at v7.1.0. <!-- specassay:pinned actions/github-script -->
+It holds write permission, so a careful project pins by commit, and taking a new
+workflow with `install-ci.sh --force` replaces the whole file, which erased
+those pins every time. If you pin to the same commits, your file and the shipped
+one now agree. **To take it:** `install-ci.sh` will refuse because your file
+differs; look at the difference it names, then run it with `--force`, and put
+back anything of your own that the difference showed. `--force` always replaces
+the whole file.
+
+**The digit.** Three of these remove false findings or change words and refuse
+nothing new. One, the newly read spelling of `Serves`, can refuse a run that
+passed before, which by this project's own test is the minor digit.
 
 ## 0.6.2 (2026-11-28)
 

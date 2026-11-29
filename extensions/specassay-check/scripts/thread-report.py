@@ -426,14 +426,20 @@ def promise_words(statement: str) -> str:
         # Read as the Gate reads it: the run after the mark, while the tokens
         # are objective-shaped, and nothing at all if the first one is not.
         rest, consumed = s[m.end():], 0
+        seen = False
         for tok in re.finditer(r"[^\s,;]+", rest):
-            if not _DECLARATIONS["objective"].match(tok.group(0).strip("`*.()[]").strip()):
+            bare = tok.group(0).strip("`*_:.()[]").strip()
+            if _DECLARATIONS["objective"].match(bare):
+                seen, consumed = True, tok.end()
+            elif bare or seen:
                 break
-            consumed = tok.end()
         if consumed:
-            s = s[:m.start()] + " " + rest[consumed:]
+            s = re.sub(r"[*_(\[]+$", "", s[:m.start()]) + " " + rest[consumed:]
+    # Bold marks are not words; and a bracket an older Gate left open at the
+    # end of a statement, having cut the declaration out of it, is not one
+    # either.
     s = norm_ws(s.replace("*", ""))
-    return s.rstrip(".").rstrip()
+    return s.rstrip(".([ ").rstrip()
 
 
 def strip_id_prefix(id_: str, statement: str) -> str:

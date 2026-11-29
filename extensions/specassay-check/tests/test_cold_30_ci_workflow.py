@@ -203,3 +203,45 @@ def test_AC_THREAD_20k_the_job_that_posts_the_comment_is_named_for_it():
     # The marker the comment is found by is not the job's name and did not move.
     assert "<!-- specassay-thread-report -->" in WORKFLOW.read_text()
     assert "<!-- specassay-thread-report -->" in own.read_text()
+
+
+USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*(\S+)(.*)$")
+PINNED_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
+
+
+def _unpinned(text: str) -> list:
+    """Every `uses:` line that is not a full commit with its release beside it."""
+    bad = []
+    for line in text.splitlines():
+        m = USES_RE.match(line)
+        if not m:
+            continue
+        if not PINNED_RE.match(m.group(1)) or not re.match(r"^\s*#\s*v\d+\.\d+\.\d+\s*$", m.group(2)):
+            bad.append(line.strip())
+    return bad
+
+
+def test_AC_COLD_30d_the_shipped_workflow_names_every_action_by_commit():
+    """@covers AC-COLD-30d
+
+    The workflow holds write permission, so a careful adopter pins its actions
+    by commit, and `install-ci.sh --force` replaces the whole file. Shipped by
+    tag, taking a new workflow erased those pins every time. Shipped by commit,
+    the careful adopter's file and this one agree.
+    """
+    text = WORKFLOW.read_text()
+    uses = [l for l in text.splitlines() if USES_RE.match(l)]
+    assert len(uses) == 4, "the reader found a different number of actions than the workflow uses"
+    assert _unpinned(text) == []
+
+    # The control: the reader does refuse a tag, a branch, a short hash and a
+    # commit with no release beside it. Without this the test above would pass
+    # on a reader that accepted anything.
+    for bad in (
+        "        uses: actions/checkout@v4",
+        "        uses: actions/checkout@main",
+        "        uses: actions/checkout@11d5960 # v4.4.0",
+        "        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "      - uses: actions/checkout@v4",
+    ):
+        assert _unpinned(bad) == [bad.strip()], bad
