@@ -37,8 +37,8 @@ written; this spec is where the ID lands once it has.
   citation discipline applies to what this registry actually tracks, not
   a claim that every sentence in every doc now cites something.
 - FR-DOCS-60 — Onboarding ladder rung one. Shipped 2026-09-15 as `ONBOARD.md`:
-  twelve paste-blocks, each ending in a "You should now see" receipt, walking a
-  blank Claude Code session to a first Thread Report on a throwaway project —
+  now thirteen paste-blocks, each ending in a "You should now see" receipt, walking a
+  blank Claude Code session to a first SpecAssay Report on a throwaway project —
   install pinned, Gate an empty registry, mint one promise, clear the red two
   ways, build and prove it, break it on purpose, fix it, read the report, open
   Loupe. The refusal happens inside the sitting: block 9 renames the proof so

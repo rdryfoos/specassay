@@ -1498,7 +1498,9 @@ if OBJECTIVES_ON:
 #     were written, and a check that reds every adopter on first contact is a
 #     check they turn off. Report-only makes the backlog countable; the
 #     switch is how an estate that has burned it down keeps it down.
-#   an objective no story serves -> DIAGNOSTIC, always, and never a refusal.
+#   an objective nothing serves -> DIAGNOSTIC, always, and never a refusal.
+#     "Nothing" is exact: a declaration from any row serves it, a requirement
+#     as much as a story (ruled 2026-11-28, and what this has always counted).
 #     FR-CASE-20 states the asymmetry as the whole design: an unserved
 #     objective is a promise nobody has started, which is honest and common,
 #     while a story serving nothing is work whose reason has gone missing.
@@ -1580,7 +1582,7 @@ if OBJECTIVES_ON:
             # objective and lose both the record and the ID.
             if objectives[oid]["superseded"]:
                 continue
-            detail = f"unserved objective: {oid} is defined in {case_rel} and no story serves it"
+            detail = f"unserved objective: {oid} is defined in {case_rel} and nothing serves it"
             diagnostics.append({"kind": "objective-unserved", "id": oid, "detail": detail})
             sys.stderr.write(f"DIAGNOSTIC: {detail}\n")
 

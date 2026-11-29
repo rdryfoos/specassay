@@ -3,6 +3,40 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
+## Unreleased
+
+**The comment describes the pull request's own change.** Two faults the last
+release showed on real pull requests the day it was published.
+
+*The base.* On a pull request that had been open while the base branch moved,
+the comment counted the base branch's own changes as the pull request's: rows
+the base branch reworded read as reworded by the pull request, and files the
+base branch changed were listed as its files. The workflow built the pull
+request as merged with today's base and compared it with the commit the branch
+last shared with the base. It now compares against the base it was merged with.
+The fix is in `ci-thread-report.sh`, so the workflow file you installed does not
+change; updating the bundle is enough. If you had worked round this by merging
+the base branch into a long-open pull request, you no longer need to.
+
+*The words.* A row that gained an `**Authorship**:` field, and every serving
+row of a project that turned the objective tier on, read as reworded although
+no word of any promise had changed, and the comment then read `Needs a person`
+and said the pull request changes what the code is required to do. A rewording
+is now a change to the promise's own words: a declaration on the row's line, a
+closing full stop and the marks that make text bold are set aside on both sides
+before the comparison. A project's own `objective_regex` and `serves_regex` are
+honoured. The manifest is unchanged, and so is what `was` and `now` print.
+
+**"Nothing serves" where it said "no story serves".** The Gate's unserved
+finding and the comment's sentence about the case have always counted a
+declaration from any row, a requirement as much as a story, and the registry
+now says so too. The words match the count: `unserved objective: … nothing
+serves it`, and `2 that nothing serves`. If you match on the old text, change
+the match; the finding's kind, `objective-unserved`, is unchanged.
+
+**Why the patch digit.** Nothing here refuses a run that passed before. False
+findings are removed and two sentences change their words.
+
 ## 0.6.2 (2026-11-28)
 
 Components: bundle 0.6.2, extension 0.6.2, preset 0.6.2.

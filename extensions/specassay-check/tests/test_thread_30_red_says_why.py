@@ -114,7 +114,7 @@ def test_AC_THREAD_30b_the_comment_says_what_the_case_defines(tmp_path):
     orphans = [{"kind": "orphan-story", "id": "US-PHONE-01", "detail": "..."}]
     report = _report(tmp_path, _head(diagnostics=orphans, rows=["AC-WALK-01"]), v5)
 
-    assert ("The case defines 3 objectives, 2 that no story serves, "
+    assert ("The case defines 3 objectives, 2 that nothing serves, "
             "1 story serving none.") in report
     # Beside the authorship sentence, which counts requirements only: the two
     # non-objective rows here, one of them unmarked. The three objectives are
@@ -163,7 +163,7 @@ def test_AC_THREAD_30b_an_unserved_live_objective_beside_a_superseded_one(tmp_pa
     # superseded one is NOT among the unserved, which is the whole point of
     # FR-CASE-70.
     assert ("The case defines 3 objectives, 1 of them superseded, "
-            "1 live that no story serves.") in report
+            "1 live that nothing serves.") in report
 
 
 def test_AC_THREAD_30b_no_objectives_means_no_sentence(tmp_path):

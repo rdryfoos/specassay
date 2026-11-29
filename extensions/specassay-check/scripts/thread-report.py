@@ -201,9 +201,9 @@ def objectives_line(rows: list, head: dict) -> str | None:
 
     "Served" counts a declaration from ANY row, which is what the Gate's own
     unserved finding has counted since the tier shipped. Two numbers in one
-    comment must not be measured differently, and the registry's own words say
-    *story* where the shipped reading says *any row*: AC-THREAD-30b names that
-    disagreement rather than resolving it here.
+    comment must not be measured differently. The registry's words once said
+    *story* here; that was settled for *any row* on 2026-11-28, and the
+    sentence says "nothing serves" to match what it counts.
     """
     objectives = [r for r in rows if r.get("tier") == "objective"]
     if not objectives:
@@ -233,7 +233,7 @@ def objectives_line(rows: list, head: dict) -> str | None:
         bits.append(f"{len(superseded)} of them superseded")
     if unserved:
         word = "live " if superseded else ""
-        bits.append(f"{len(unserved)} {word}that no story serves")
+        bits.append(f"{len(unserved)} {word}that nothing serves")
     elif superseded:
         bits.append("every live one served")
     else:
@@ -364,6 +364,76 @@ def norm_ws(s: str) -> str:
     """Collapse whitespace so only substantive wording changes count as a
     restatement (a typo/reflow in whitespace alone is not a restatement)."""
     return re.sub(r"\s+", " ", s or "").strip()
+
+
+# @covers FR-THREAD-40, AC-THREAD-40b, AC-THREAD-40c -- a rewording is a change
+# to the promise's own words. The Gate cuts a row's line-level declarations out
+# of its statement, but not the same way on both sides of a comparison: the
+# authorship cut takes a closing full stop with it and only runs when the field
+# is there, and the serves cut only runs when the config names a case. So a row
+# that gained a field, and every serving row of a project that turned the
+# objective tier on, compared as different text and read as reworded, on pull
+# requests that changed no word of any promise.
+#
+# The report therefore compares what is left when the declarations, a closing
+# full stop and the bold marks are set aside on BOTH sides, whatever each side's
+# Gate did. The manifests are not touched and the Gate's reading is as it was:
+# `was` and `now` still print the statements exactly as the manifests carry them.
+#
+# The two patterns are the Gate's own defaults, and a project that sets
+# `objective_regex` or `serves_regex` is read from the same config keys, with
+# the same quote handling the Gate's reader uses. A pattern that will not
+# compile falls back to the default: this comparison must never be the reason a
+# report fails to render.
+DEFAULT_OBJECTIVE_RE = "OBJ-[A-Z][A-Z0-9]{1,5}-[0-9]{2,}"
+DEFAULT_SERVES_RE = r"\*\*Serves\*\*:?|Serves:?"
+AUTHORSHIP_FIELD_RE = re.compile(r"\*\*Authorship\*\*:\s*[A-Za-z-]+\s*\.?\s*$")
+_DECLARATIONS = {
+    "objective": re.compile(r"^(?:%s)$" % DEFAULT_OBJECTIVE_RE),
+    "serves": re.compile(DEFAULT_SERVES_RE),
+}
+
+
+def read_declaration_patterns(path: str | None) -> None:
+    """Take `objective_regex` and `serves_regex` from the config, if it sets them."""
+    if not path or not Path(path).is_file():
+        return
+    found = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(objective_regex|serves_regex):\s*(.*?)\s*$", line)
+        if m and m.group(1) not in found:
+            value = m.group(2)
+            value = value[1:] if value.startswith('"') else value
+            value = value[:-1] if value.endswith('"') else value
+            found[m.group(1)] = value
+    try:
+        if found.get("objective_regex"):
+            _DECLARATIONS["objective"] = re.compile(r"^(?:%s)$" % found["objective_regex"])
+    except re.error:
+        pass
+    try:
+        if found.get("serves_regex"):
+            _DECLARATIONS["serves"] = re.compile(found["serves_regex"])
+    except re.error:
+        pass
+
+
+def promise_words(statement: str) -> str:
+    """The statement with everything that is not the promise set aside."""
+    s = AUTHORSHIP_FIELD_RE.sub("", statement or "")
+    m = _DECLARATIONS["serves"].search(s)
+    if m:
+        # Read as the Gate reads it: the run after the mark, while the tokens
+        # are objective-shaped, and nothing at all if the first one is not.
+        rest, consumed = s[m.end():], 0
+        for tok in re.finditer(r"[^\s,;]+", rest):
+            if not _DECLARATIONS["objective"].match(tok.group(0).strip("`*.()[]").strip()):
+                break
+            consumed = tok.end()
+        if consumed:
+            s = s[:m.start()] + " " + rest[consumed:]
+    s = norm_ws(s.replace("*", ""))
+    return s.rstrip(".").rstrip()
 
 
 def strip_id_prefix(id_: str, statement: str) -> str:
@@ -641,9 +711,10 @@ def what_moved(base: dict, head: dict) -> dict:
         if id_ not in b:
             continue
         bo, ho = b[id_], h[id_]
-        # Restatement: the intent's own wording moved (whitespace-insensitive).
+        # Restatement: the intent's own wording moved. Whitespace does not
+        # count, and neither does anything promise_words sets aside.
         bs, hs = bo.get("statement", ""), ho.get("statement", "")
-        if bs and hs and norm_ws(bs) != norm_ws(hs):
+        if bs and hs and promise_words(bs) != promise_words(hs):
             restated.append({"id": id_, "was": bs, "now": hs})
         if bo.get("status") != ho.get("status"):
             changes.append({
@@ -1107,6 +1178,7 @@ def main() -> int:
     base = load_manifest(args.base)
     head = load_manifest(args.head)
     cfg = read_config(args.config)
+    read_declaration_patterns(args.config)
     changed = read_changed(args.changed_files)
     project_root = args.project_root
     if project_root is None and args.config:

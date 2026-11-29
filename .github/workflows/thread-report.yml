@@ -49,7 +49,18 @@ jobs:
       - name: "Gate 2: emit the base manifest (from the PR base commit)"
         run: |
           set -uo pipefail
+          # Which commit to compare against (FR-THREAD-40, AC-THREAD-40a). This
+          # checkout is GitHub's merge of the pull request's head into main as
+          # main is today, and base.sha is the commit the branch last shared
+          # with main. When main has moved since, comparing against base.sha
+          # counts main's own changes as the pull request's. So when the
+          # checkout is that merge, known by its second parent being the head,
+          # the base is its first parent: the main it was merged with.
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          if [ "$(git rev-parse -q --verify 'HEAD^2' || true)" = "${{ github.event.pull_request.head.sha }}" ]; then
+            BASE_SHA="$(git rev-parse 'HEAD^1')"
+          fi
+          echo "REPORT_BASE=$BASE_SHA" >> "$GITHUB_ENV"
           git worktree add --quiet /tmp/base "$BASE_SHA"
           BAPP="/tmp/base/examples/example-app"
           SPECASSAY_PROJECT_ROOT="$BAPP" \
@@ -60,7 +71,7 @@ jobs:
 
       - name: Changed files in this PR
         run: |
-          git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" > /tmp/changed.txt
+          git diff --name-only "$REPORT_BASE...HEAD" > /tmp/changed.txt
           echo "Changed:"; cat /tmp/changed.txt
 
       - name: Build the SpecAssay Report

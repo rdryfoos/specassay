@@ -129,7 +129,7 @@ Gate said and not what to do about it. A green run prints no such line.
 manifest carries objective rows, one sentence counts them:
 
 ```
-The case defines 3 objectives, 2 that no story serves, 1 story serving none.
+The case defines 3 objectives, 2 that nothing serves, 1 story serving none.
 ```
 
 Every objective the case defines, then how many of them nothing serves, then —
@@ -138,7 +138,7 @@ objective is counted as superseded rather than as unserved, and the unserved
 count is then measured over the live ones and says so:
 
 ```
-The case defines 3 objectives, 1 of them superseded, 1 live that no story serves.
+The case defines 3 objectives, 1 of them superseded, 1 live that nothing serves.
 ```
 
 The subject is what the case **defines**, superseded objectives included,
@@ -207,8 +207,14 @@ wording, so check that each still satisfies the new one.
     - `test_sync.py:37` — ⚠ still contains the old `5s`
 ```
 
-Detection is whitespace-insensitive (a reflow or a typo in spacing is not a
-rewording); any substantive wording change flags. The **check** list is the
+Detection compares the promise's own words. A reflow or a typo in spacing is not
+a rewording, and neither is anything on the line that is not the promise: an
+`**Authorship**:` field, a `Serves` declaration, a closing full stop, or the
+marks that make a word bold. So a row that gains a field, or a project that
+turns the objective tier on, rewords nothing. Any change to a word of the
+promise flags. (Until the release after 2026-11-28 a gained field and a
+newly-on tier both read as rewordings; the comparison was of the text as each
+side's Gate had left it, and the two sides had not been left alike.) The **check** list is the
 requirement's code and tests (`implementations` + `proofs`), linked to their current
 state (`blob@head`); the reviewer clicks each and confirms it still satisfies the new
 wording.
@@ -502,8 +508,15 @@ dependencies.
 
 1. Emits the **head** manifest with Gate 2 (tolerating a broken Gate; it relies
    on the manifest the Gate always writes).
-2. Emits the **base** manifest via `git worktree add` at
-   `pull_request.base.sha`, the same way.
+2. Emits the **base** manifest via `git worktree add`, the same way, at the
+   commit the pull request is merged with. A `pull_request` run checks out
+   GitHub's merge of the head into the base branch as it is today, so the base
+   is that merge's first parent. `pull_request.base.sha` is the commit the
+   branch last shared with the base branch, which on a long-open pull request is
+   older: comparing against it counted the base branch's own changes as the
+   pull request's, and it is now only the fallback for a checkout that is not
+   that merge. The shipped workflow does the same inside
+   `ci-thread-report.sh`.
 3. Collects changed files with `git diff --name-only base...HEAD`.
 4. Builds the report (passing `--pr-url` / `--head-sha` from the event) and posts
    it as a **sticky** comment (marker `<!-- specassay-thread-report -->`, updated

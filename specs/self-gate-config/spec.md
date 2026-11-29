@@ -249,10 +249,21 @@ where that same ID lands once it has.
 - FR-THREAD-40 — The comment describes the pull request's own change: the
   comparison is against the base the pull request was merged with, and a
   rewording is a change to the promise's own words. Minted 2026-11-28, built in
-  `scripts/ci-thread-report.sh` and `scripts/thread-report.py`.
-  - AC-THREAD-40a — the base a merged checkout is compared with.
-  - AC-THREAD-40b — a declaration, a full stop or bold marks are not a rewording.
-  - AC-THREAD-40c — turning the objective tier on rewords nothing.
+  `scripts/ci-thread-report.sh` and `scripts/thread-report.py`, proven by
+  `extensions/specassay-check/tests/test_thread_40_own_change.py`.
+  - AC-THREAD-40a — proven by
+    `test_AC_THREAD_40a_the_base_branchs_changes_are_not_the_pull_requests`,
+    which drives the shipped CI script on a real repository whose base branch
+    moved after the branch point,
+    `test_AC_THREAD_40a_a_merge_that_is_the_head_itself_is_not_mistaken` and
+    `test_AC_THREAD_40a_this_repositorys_own_workflow_uses_the_same_rule`.
+  - AC-THREAD-40b — proven by
+    `test_AC_THREAD_40b_what_is_not_a_word_of_the_promise_is_not_a_rewording`,
+    in three shapes, and by its control
+    `test_AC_THREAD_40b_one_changed_word_is_still_a_rewording`.
+  - AC-THREAD-40c — proven by
+    `test_AC_THREAD_40c_turning_the_objective_tier_on_rewords_nothing` and
+    `test_AC_THREAD_40c_a_projects_own_objective_shape_and_a_bold_declaration`.
 - FR-GATE-190 — A check that cannot run is red: the entry point refuses an
   unparseable implementation, an exit 0 with no manifest, and silence on either
   stream. Shipped 2026-10-02, proven by `@covers` in
