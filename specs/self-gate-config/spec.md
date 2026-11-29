@@ -202,11 +202,50 @@ where that same ID lands once it has.
     `test_AC_THREAD_20a_a_reworded_requirement_needs_a_person`,
     `test_AC_THREAD_20a_a_required_tick_needs_a_person`, and
     `test_AC_THREAD_20a_a_refusing_gate_says_do_not_merge_yet` — one per state,
-    plus the one that proves a refusal outranks the amber state.
-  - AC-THREAD-20b — proven by `test_AC_THREAD_20b_no_house_word_appears_above_the_footer`
-    and `test_AC_THREAD_20b_the_footer_defines_the_three_words_it_uses`.
+    plus the one that proves a refusal outranks the amber state. Amended
+    2026-11-28 and proven for the two new cases by
+    `test_AC_THREAD_20a_an_added_or_a_retired_requirement_needs_a_person`.
+  - AC-THREAD-20b: amended 2026-11-28, proven by
+    `test_AC_THREAD_20b_no_house_word_appears_anywhere_in_the_comment`
+    and `test_AC_THREAD_20b_the_footer_carries_no_glossary`.
   - AC-THREAD-20c — proven by `test_AC_THREAD_20c_every_count_of_one_agrees_in_number`.
   - AC-THREAD-20d — proven by `test_AC_THREAD_20d_a_required_tick_keeps_the_shape_the_workflows_match`.
+  - AC-THREAD-20e: proven by `test_AC_THREAD_20e_the_title_line_is_the_name_and_the_plain_line`,
+    which reads the title in three shapes of report and looks for the old name in all of each.
+  - AC-THREAD-20f: proven by `test_AC_THREAD_20f_the_footer_says_what_blocks_and_what_never_does`.
+  - AC-THREAD-20g: proven by `test_AC_THREAD_20g_the_footer_hint_prints_no_configuration_key`,
+    whose negative control is the tick line that still ends in its key.
+  - AC-THREAD-20h: proven by
+    `test_AC_THREAD_20h_a_change_to_the_requirements_is_marked_under_the_verdict`,
+    `test_AC_THREAD_20h_a_change_to_code_alone_is_not_marked`, which is the
+    negative control, and
+    `test_AC_THREAD_20h_on_a_refused_run_the_refusal_is_still_named_first`.
+  - AC-THREAD-20i: proven by six tests named `test_AC_THREAD_20i_…`: the owner
+    named, the verb agreeing with two owners and with three, the last matching
+    pattern, the first of the three places, a registry in a subdirectory, and
+    `test_AC_THREAD_20i_with_no_owner_to_name_the_line_is_whole`, which holds
+    the four ways to have no owner.
+  - AC-THREAD-20j: proven by
+    `test_AC_THREAD_20j_a_row_with_nothing_to_point_at_says_none` and
+    `test_AC_THREAD_20j_the_comments_own_words_carry_no_em_dash`.
+  - AC-THREAD-20k: proven by
+    `test_AC_THREAD_20k_the_job_that_posts_the_comment_is_named_for_it`, in
+    `test_cold_30_ci_workflow.py`, which reads both workflows.
+- FR-THREAD-30 — A red report says what refused, by kind and count, in the
+  first line under the verdict, and a report on a project with objectives says
+  what the case defines. Shipped 2026-11-25 in 0.6.1, proven by
+  `extensions/specassay-check/tests/test_thread_30_red_says_why.py`.
+  - AC-THREAD-30a — proven by
+    `test_AC_THREAD_30a_a_red_report_names_the_refusal_and_counts_it`, which
+    reproduces the nine-duplicate shape that minted the row,
+    `test_AC_THREAD_30a_several_kinds_lead_with_the_biggest`,
+    `test_AC_THREAD_30a_one_refusal_reads_as_one` and
+    `test_AC_THREAD_30a_a_green_report_says_nothing_of_refusals`.
+  - AC-THREAD-30b — proven by
+    `test_AC_THREAD_30b_the_comment_says_what_the_case_defines`,
+    `test_AC_THREAD_30b_a_superseded_objective_is_counted_as_superseded`,
+    `test_AC_THREAD_30b_no_objectives_means_no_sentence` and
+    `test_AC_THREAD_30b_no_v5_file_means_no_sentence`.
 - FR-GATE-190 — A check that cannot run is red: the entry point refuses an
   unparseable implementation, an exit 0 with no manifest, and silence on either
   stream. Shipped 2026-10-02, proven by `@covers` in
@@ -250,3 +289,80 @@ where that same ID lands once it has.
   - AC-DOCS-40 — proven by
     `test_AC_DOCS_40_stale_ok_on_the_version_being_cut_is_refused` and
     `test_AC_DOCS_40_stale_ok_on_an_older_version_is_untouched`.
+- FR-CASE-20 — The objective tier's second registry: the case document, named
+  by the config's own `case:` key, read for objective definition lines. The
+  tier is off until a project names the file. Shipped 2026-11-19, proven by
+  `extensions/specassay-check/tests/test_case_objective_tier.py`.
+  - AC-CASE-20a — proven by
+    `test_AC_CASE_20a_the_true_fixture_stays_green`,
+    `test_AC_CASE_20a_a_second_definition_of_one_objective_is_refused`,
+    `test_AC_CASE_20a_the_tier_is_off_until_the_config_names_the_case`,
+    `test_AC_CASE_20a_a_case_with_no_objectives_says_so_and_refuses_nothing`
+    and `test_AC_CASE_20a_a_missing_case_file_refuses_nothing`.
+  - AC-CASE-20b — proven by
+    `test_AC_CASE_20b_an_objective_no_story_serves_is_backlog_and_named`
+    and, for the reading ruled 2026-11-28 that any row serves,
+    `test_AC_CASE_20b_an_objective_only_a_requirement_serves_is_served`.
+  - AC-CASE-20c — proven by
+    `test_AC_CASE_20c_numbering_on_the_case_headings_is_decoration`.
+  - AC-CASE-20d — proven by
+    `test_AC_CASE_20d_a_configured_case_file_that_is_not_there_is_refused`
+    and `test_AC_CASE_20d_the_same_fixture_with_the_file_back_is_green`.
+    Shipped 2026-11-23 in 0.6.0, and it replaces this room's own first call
+    that the state should refuse nothing. <!-- specassay:provenance -->
+  - AC-CASE-20e — proven by
+    `test_AC_CASE_20e_a_quoted_line_in_the_case_is_history`,
+    `test_AC_CASE_20e_a_quoted_line_is_not_a_first_definition_either` and
+    `test_AC_CASE_20e_a_real_second_definition_is_still_refused` — the last of
+    the three is the control, because a reader of the other two would be right
+    to ask whether the duplicate refusal had simply been turned off.
+    Shipped 2026-11-25 in 0.6.1, and it amends this criterion's parent: a line
+    a case quotes is not a definition at all, so neither the first nor the
+    second reading of one mints anything.
+  - AC-CASE-20f — proven by
+    `test_AC_CASE_20f_an_anchor_after_the_id_is_read_past`. Shipped
+    2026-11-25 in 0.6.1.
+  - AC-CASE-30a — proven by
+    `test_AC_CASE_30a_a_story_carries_its_objective_as_its_first_parent`,
+    `test_AC_CASE_30a_a_walk_from_a_test_reaches_an_objective`,
+    `test_AC_CASE_30a_the_declaration_does_not_survive_into_the_statement`
+    and `test_AC_CASE_30a_an_objective_the_case_does_not_hold_turns_the_check_red`.
+    Read on the story's own registry line, per that criterion's amendment of
+    the same date.
+  - AC-CASE-30c — proven by `test_AC_CASE_30c_a_shared_domain_is_not_an_edge`.
+- FR-CASE-40 — A story that serves nothing is report-only by default and a
+  refusal under the project's own `block_orphan_story` ratchet. Shipped
+  2026-11-19, proven by
+  `extensions/specassay-check/tests/test_case_objective_tier.py`.
+  - AC-CASE-40a — proven by
+    `test_AC_CASE_40a_a_story_that_serves_nothing_is_reported_not_refused`
+    and `test_AC_CASE_40a_the_word_serves_in_prose_is_not_a_declaration`.
+  - AC-CASE-40b — proven by
+    `test_AC_CASE_40b_the_ratchet_turns_an_orphan_story_red`.
+- FR-CASE-50 — The manifest carries objective rows: `tier: "objective"`,
+  parents from the citation and ordered so the first parent is the next tier
+  up, and a status rolled up by the ratified colour rule. Shipped 2026-11-19,
+  proven by `extensions/specassay-check/tests/test_case_objective_tier.py`
+  and `tests/test_case_colour_rule_doc.py`.
+  - AC-CASE-50a — proven by
+    `test_AC_CASE_50a_the_case_defines_the_objective_rows`.
+  - AC-CASE-50b — proven by
+    `test_AC_CASE_50b_the_colour_rule_is_the_weakest_started_status` and
+    `test_AC_CASE_50b_a_gap_beneath_a_story_colours_its_objective`.
+  - AC-CASE-50c — proven by
+    `test_AC_CASE_50c_the_colour_rule_is_stated_in_the_v5_schema_page` and
+    `test_AC_CASE_50c_the_rule_is_dated_so_a_reader_can_place_it`.
+- FR-CASE-70 — An objective can be called off: `**Superseded**: (YYYY-MM-DD):
+  reason` on its own definition line makes its row read `retired`, keeps the ID
+  and the record, and takes it out of the unserved count. Shipped 2026-11-25 in
+  0.6.1, proven by `extensions/specassay-check/tests/test_case_objective_tier.py`
+  and `tests/test_objective_tier_sample.py`.
+  - AC-CASE-70a — proven by
+    `test_AC_CASE_70a_a_superseded_objective_is_a_retired_row` and, on a
+    committed artifact, `test_the_sample_shows_an_objective_that_was_called_off`.
+  - AC-CASE-70b — proven by
+    `test_AC_CASE_70b_a_superseded_objective_is_not_unserved`, which carries its
+    own one-line control: the same fixture without the mark is still named.
+  - AC-CASE-70c — proven by
+    `test_AC_CASE_70c_a_record_with_no_date_or_no_reason_is_refused`, over the
+    three malformed shapes a hand writes.

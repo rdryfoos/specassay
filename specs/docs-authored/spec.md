@@ -45,8 +45,12 @@ written; this spec is where the ID lands once it has.
   the test suite stays green while the Gate refuses, which is the gilt this
   tool exists to catch, on a thread the reader minted themselves. Verified by
   extracting the document's own paste-blocks and running them in order in a
-  clean project; re-run 2026-10-06 against the published SpecAssay v0.5.6 with
-  Spec Kit v1.0.4 pinned from its own tag, where every quoted receipt
-  reproduced unchanged. Distinct from `FR-DOCS-10`, which stays
+  clean project; re-run 2026-11-28 against the published SpecAssay v0.6.2 with
+  Spec Kit v1.0.4 pinned from its own tag, where every quoted receipt of
+  blocks 1 to 10 reproduced and blocks 11 and 12 printed the comment's new
+  name and last line, which the page now quotes; block 13's look in a browser
+  was made the same day by the project's owner on the file an earlier replay
+  wrote, which differs from this replay's only in its folder and its time, and
+  it corrected the header the block quotes. Distinct from `FR-DOCS-10`, which stays
   the README's install quickstart and keeps its own carrier there — one ID,
   one carrier.

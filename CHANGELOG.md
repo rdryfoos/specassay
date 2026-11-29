@@ -3,15 +3,286 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
-## Unreleased
+## 0.6.2 (2026-11-28)
 
-One item here changes the bundle: the Thread Report's authorship sentence. The
-two below it are this repository's own tooling and its own documents, which is
-why they landed while the release was frozen:
+Components: bundle 0.6.2, extension 0.6.2, preset 0.6.2.
+
+**The comment is named the SpecAssay Report.** It was the Thread Report, a name
+taken from its own mechanism, which tells a stranger nothing about what the
+comment is for. The title line now carries the name and one plain line under
+it: *What this change was asked to do, and what it changed that no requirement
+asked for.* The spool of thread is gone from the title; the name says which
+tool wrote the comment.
+
+**The footer says what blocks.** The comment never blocks, the check blocks
+when the Gate refuses, and a changed file no requirement claims is a note and
+not a failure. The footer's hint about the human tick now describes the
+setting in words and prints no configuration key.
+
+**A pull request that changes the requirements says so, and says who should
+merge it.** When a pull request adds, retires or rewords a requirement, one line
+directly under the verdict reads: *This pull request changes what the code is
+required to do. Someone who owns the requirements should merge.* The line asks;
+nothing checks who merges. Where a CODEOWNERS file names an owner for the
+registry file, the line names that owner instead, read by GitHub's own rules: the first of
+`.github/CODEOWNERS`, `CODEOWNERS` and `docs/CODEOWNERS` that exists, and the
+last pattern in it that matches. The handle is a live mention, so GitHub
+notifies whoever it names. An owner given only as an email address is not
+printed. `thread-report.py` takes `--repo-root` to say where to look, and the
+shipped CI passes it.
+
+**An added or a retired requirement now reads `🟡 Needs a person`**, as a
+reworded one already did. Expect amber on every pull request that adds a
+requirement, the first pull request after an install included, since every
+requirement is new there. Nothing new blocks: only the verdict's words change,
+no status is set from them, and no workflow reads them.
+
+**The em dashes are out of what the comment prints**: the two fold summaries,
+the reworded list, the two marks beside a file to check, the two required tick
+lines, and the *Where* cell that used one to say that nothing answers for the
+move, which now reads `none`. The tick lines keep their `- [ ]` prefix and
+their backticked suffix, so the workflows that find them still do.
+
+**The footer's list of words is gone.** It defined Golden Thread, off thread
+and mint. The comment prints none of the three, so it needs no glossary.
+
+**The job is named `specassay-report`.** It was `thread-report`, and it is the
+name a pull request's list of checks shows. An upgrade alone does not change
+it: `install-ci.sh` will not overwrite a workflow that differs from the one it
+ships, so the new name arrives when you run
+`bash .specify/extensions/specassay-check/scripts/install-ci.sh --force`. **If
+your branch rules require the `thread-report` check by name, change that name
+to `specassay-report` in the same sitting**, or the required check will wait
+for a job that no longer runs. `specassay/ack` keeps its name.
+
+**What does not change.** The hidden marker the comment is found by, so no
+open pull request gets a second comment. The script's file names and the
+workflow's file name. The `offthread_ack` and `intent_ack` keys and their
+flags. Every dated receipt of what a past run printed.
+
+**What still shows the old name, and why.** `ONBOARD.md` and the quoted blocks
+in `docs/thread-report.md` are captures of what a published release printed.
+They are replayed on this release once it is published, and take the new name
+then, with the picture beside them.
+
+**Why the patch digit.** The estate's test is whether anything a release ships
+can refuse something that passed before. The Gate refuses nothing new here:
+the changes are to what the comment says and to what one job is called. A
+verdict that now reads `Needs a person` holds no merge. The one case that could
+argue the other way is the job's new name. A project that requires the check
+`thread-report` by name, takes the new workflow with `install-ci.sh --force`,
+and does not change that name in its branch rules will see its pull requests
+wait for a check that never reports. That is the project's own required check
+waiting and not the Gate refusing, it follows only from a step the project
+takes itself, and the remedy is one name changed in one place, which is why
+this entry says so twice.
+
+## 0.6.1 (2026-11-25)
+
+Components: bundle 0.6.1, extension 0.6.1, preset 0.6.1.
+
+**A case can keep its own history.** The first room to take the objective tier
+had a case that defined seven objectives once each, quoted its own superseded
+wording under a history heading, and was refused nine times for duplicates it
+did not have: the first build's definition pattern read a quoted line as a
+second definition. A line a case **quotes** — a `>` blockquote — or fences in a
+code block is now not a definition at all, neither a first nor a second one, so
+superseded wording and a worked example can sit in the file beside the live
+objectives. Rik's word, 2026-11-25: fix it in SpecAssay.
+
+This is the release's blocker and its reason. A case that cannot hold the record
+of a change of mind is not a case; the workaround was to delete the history or
+to stay off the tier.
+
+**An objective can be called off.** `**Superseded**: (YYYY-MM-DD): reason` on an
+objective's own definition line keeps the ID and the record, reads
+`status: "retired"`, carries `superseded: {date, reason}` in the v5 manifest, and
+takes the objective out of the unserved count: a finished bet is not a neglected
+one. The tier shipped with no way to do this, and the two options without it were
+to delete the objective, losing both the ID and the reason, or to be told for
+ever that nothing serves it. The colour rule does not touch a superseded row —
+its one exception, and `docs/trace-manifest-v5.md` says so where the rule is
+stated.
+
+**A red Thread Report says what refused.** `🔴 Do not merge yet` said the
+separate check was red and never what it found; nine findings of one kind lived
+only in the job log. The line under the verdict now names each kind of refusal
+and how many of it there are, biggest kind first, in the Gate's own word for the
+kind. It reports and does not prescribe: the comment is the illuminate rung. A
+project with objectives also gets one sentence saying how many its case defines,
+how many of them are superseded, how many live ones nothing serves, and how many
+stories serve none. Neither sentence appears when it would be a count of
+nothing.
+
+This row widens past the objective tier that found it on purpose. A report that
+explained only the newest refusals would be the same defect with a shorter list.
+
+**An anchor is not part of the statement.** `- OBJ-WALK-10 {#walk} — ...` reads
+as the objective it is, with the anchor read past rather than carried into the
+statement text.
+
+**Why the patch digit and not the minor.** The test this estate set under 0.5.1
+is whether anything the release ships can refuse something that passed before.
+Two of the four changes remove a refusal or touch only the report. The third
+adds one refusal kind, a malformed `**Superseded**` record, and it can only fire
+on a line carrying a mark that did not exist until today — with one remote
+exception, named rather than waved off: a case whose objective line already read
+`**Superseded**:` as prose would newly be refused for a record it never meant to
+write. No published case is known to do that, and the alternative, reading a
+half-written record loosely, loses the reason, which is the one thing the record
+is kept for. All three components move together, per the versioning law recorded
+under 0.3.3.
+
+**Registry.** `AC-CASE-20e`, `AC-CASE-20f`, `FR-CASE-70` with
+`AC-CASE-70a`/`b`/`c`, and `FR-THREAD-30` with `AC-THREAD-30a`/`b`, minted before
+the code and carried by `T957`. `FR-CASE-20` is amended: a quoted line is not a
+definition. `samples/objective-tier/` now demonstrates both the history and the
+called-off objective in a committed manifest, and `samples/objective-tier.md`
+reads it.
+
+## 0.6.0 (2026-11-23)
+
+Components: bundle 0.6.0, extension 0.6.0, preset 0.6.0.
+
+**The objective tier, released.** A walk up from a test now reaches the reason
+the work exists, which is the one question the thread could not answer before.
+Rik's word, 2026-11-23: release the tier.
+
+**Why the minor digit moves.** This estate's practice, written down under 0.5.1
+when the question last came up, is that the minor digit moves for
+newly-possible refusals. This release makes four refusals possible that 0.5.6
+could not make: a story naming an objective the case does not define, a
+duplicate objective definition, an orphan story under a project's own
+`block_orphan_story` ratchet, and a `case:` key naming a file that is not
+there. Strict semver agrees by a different road, a new feature being a MINOR
+bump, so the two rules that disagreed at 0.5.1 point the same way here. All
+three components move together, per the versioning law recorded under 0.3.3.
+
+**Nothing changes for a project that does not name a case file.** No objective
+rows, no `Serves` findings, no new refusals, and a story's parents are what
+heading nesting alone gave them. The tier is reached by adding one key, and
+until a project adds it this release behaves as 0.5.6 did.
+
+### A `case:` key naming a file that is not there is a refusal (AC-CASE-20d)
+
+Found by Rik on the merged tier, 2026-11-23: with the tier on, removing the
+case file turned the tier's checks off and the run stayed green. The first
+build's own call was that the state should refuse nothing, on this room's
+standing reading, illuminate never refuse, and on the grounds that a key set
+before its file exists is a state a project passes through while being set up.
+
+The reversal is right, and what the first reading missed is what the silence
+says. The config declares that this project's objectives matter; with the file
+gone the tier switches itself off and the verdict comes back **green**, so a
+project that moved or renamed its case is told that every link in it is fine
+when nothing was checked against any objective at all. The second registry now
+gets the first one's refusal, `registry-missing`'s own shape: the file it looked
+for, the path it looked at, all three ways out (create it, repoint the key, or
+remove the key and turn the tier off), and the manifest written either way so
+the refusal is in the record and not only on a terminal.
+
+### Upgrading
+
+A project on 0.5.6 takes this with:
+
+```bash
+specify bundle update specassay
+```
+
+Nothing else is required, and nothing in a project's own files has to change.
+To turn the objective tier on afterwards, add to
+`specassay-check-config.yml`:
+
+```yaml
+case: "CASE.md"
+# Only if your objectives are not OBJ-<DOMAIN>-NN, e.g. OBJ-1, OBJ-2:
+# objective_regex: "OBJ-[0-9]+"
+# Once your orphan stories are a verified zero, with the date and reason here:
+# block_orphan_story: true
+```
+
+**What else is in this release.** Three more changes to the bundle: the
+objective tier itself, below; the fifth form of the Thread Report's authorship
+sentence; and a dot-directory keeping its dot in the Thread Report, which
+landed between the cut and the tag and is the last section under this release.
+Two to this repository's own tooling and documents, `FR-DOCS-90` and
+`FR-DOCS-80` amended, which landed while the community-catalog freeze held and
+could not move a version:
 [#4851](https://github.com/github/spec-kit/issues/4851) and
-[#4852](https://github.com/github/spec-kit/issues/4852) were open on the
-community catalog, and a version bump would have moved what their validator
-reads. Both are closed now, and the freeze with them.
+[#4852](https://github.com/github/spec-kit/issues/4852) were open then and are
+closed now. Each has its own section below, as written when it landed.
+
+### A walk from a test now reaches an objective (FR-CASE-20, FR-CASE-40, FR-CASE-50)
+
+v5 named three tiers, intent, requirement and criterion, so a walk up from a
+test reached the story and stopped: the row above the story had nowhere to live,
+and a registry could be entirely green while nobody could say what any of it
+was for. The objective tier was ratified 2026-09-22 and minted as intent, before
+any code, as `FR-CASE-10` through `FR-CASE-60`. This is its read half, built on
+Rik's word of 2026-11-19.
+
+What a project turns on, and the whole switch is one key:
+
+```yaml
+case: "CASE.md"
+```
+
+With it set, three things follow. Objectives are read from that file by their
+own definition lines, `OBJ-<DOMAIN>-NN`, numbering on the heading read past as
+decoration. A `Serves` declaration on a story's own registry line becomes a
+parent edge, more than one objective allowed, which is what the list spelling of
+`parents` was drafted for in v5 and never had an emitter for:
+
+```
+- US-WALK-01 — As a walker, I am told the next turn out loud. Serves OBJ-WALK-10
+  - FR-WALK-01 — Turns are spoken, never shown. **Serves**: OBJ-WALK-10, OBJ-POWER-10
+```
+
+And `trace-manifest.v5beta.json` gains a row per objective, `tier: "objective"`,
+with `origin: {kind: "case-line", …}`, `totals.objectiveCount` beside the
+registry count, and a status rolled up by the colour rule ratified the same day:
+the weakest started status beneath it, `GAP` then `tracked-debt` then `proven`,
+with `backlog` and `retired` counted and never coloured. That rule is now
+written out in full in `docs/trace-manifest-v5.md`, where a viewer looks,
+because a count does not tell a renderer what colour to paint and every viewer
+that wanted one has so far had to invent it.
+
+**The order of `parents` is load-bearing.** The viewer built to walk these edges
+walks the first parent at each hop, so the first parent is the next tier up: for
+a story that is its objective, and below the story it is the row above it in the
+registry document, with any objectives that row also serves riding after. Put an
+objective first on a requirement and the walk jumps the story tier, which is how
+a descent that names four levels ends up showing three.
+
+**Two sides, deliberately not symmetrical.** A story naming an objective the
+case does not define is a refusal: not an unfilled field but a false one, which
+reads as answered. A story serving nothing is report-only, counted in the run's
+own output, and becomes a refusal on a project's own word with
+`block_orphan_story: true`. `FR-CASE-40` ruled that and said why: a real
+registry carries a backlog of orphan stories the first time this runs, because
+the tier did not exist when those stories were written, and a check that reds
+every adopter on first contact is a check they turn off. An objective no story
+serves is reported and never refused, because an unserved objective is a promise
+nobody has started, which is honest and common.
+
+Nothing changes for a project that does not name a case file. No objective rows,
+no `Serves` findings, and a story's parents are what heading nesting alone gave
+them.
+
+`samples/objective-tier/` is an invented night-walking project with the tier
+turned on, and `samples/objective-tier.trace-manifest.v5beta.json` is the
+manifest a real run emitted from it, committed so the tier can be read rather
+than described. A test re-runs the Gate on the sample and compares, so the file
+cannot drift from the emitter.
+
+Still carried by `T929`, and named here so nobody reads the tier as finished:
+objective IDs assigned by the Gate and written back into the case
+(`FR-CASE-10`), which is why the sample's IDs are typed by a hand; nesting as a
+second citation form (`AC-CASE-30b`); and measures as objective-level proof
+(`FR-CASE-60`), still deliberately unbuilt. Two criteria were amended on the
+build rather than worked around, both recorded in `PRD.md`: the declaration is
+read on the story's own registry line, and objectives are read anywhere in the
+case rather than under one question's heading.
 
 ### Nobody named is not a breakdown of zeros (AC-GATE-160d, amended)
 
@@ -102,6 +373,25 @@ since the bundle provides one preset and the preset the catalog can resolve is
 the September one. It resolves itself when #4854 merges, and the community
 source is `discovery-only` regardless, so the path a stranger is told to use is
 this repository's own catalogs, which are whole.
+
+### A dot-directory keeps its dot in the Thread Report
+
+`norm()` in the Thread Report was `p.lstrip("./")`, and `lstrip` takes a set of
+characters rather than a prefix: every leading dot and slash came off, so a
+changed `.ci/workflows/check.yml` printed as `ci/workflows/check.yml`, and the
+blob and hunk links were built from the same string, pointing at a path no
+repository has. It now drops a leading `./` and nothing else. Both sides of
+the path matching ran through `norm()`, so the mangling cancelled out when two
+normalized paths were compared and no classification was wrong because of it.
+
+One place did lean on the old behavior. With `--config` given and no
+`--project-root`, the project root is `Path(config).parent`, which at a
+repository root is exactly `.`, and the prefix matching needs the empty string
+there; `norm()` supplied it by eating the dot. A project root now normalizes
+through `norm_root()`, where ``""``, `.` and `./` all mean the repository root.
+Without that, every changed file read as one outside the governed project and
+the report said every changed file was claimed. The cold-path end-to-end test
+is what caught it, and a display test now holds all three spellings of the root.
 
 ## 0.5.6 (2026-10-05)
 
