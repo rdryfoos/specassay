@@ -1,26 +1,38 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-08-06T00:00:00Z",
+  "updated_at": "2026-11-28T00:00:00Z",
   "catalog_url": "https://raw.githubusercontent.com/rdryfoos/specassay/main/catalogs/extensions.json",
   "extensions": {
     "specassay-check": {
       "name": "SpecAssay Check",
       "id": "specassay-check",
-      "version": "0.2.0",
-      "description": "Gate 2 — refuse silent gaps and emit a trace-manifest (`trace-manifest.json`).",
-      "author": "Rik Dryfoos / Dryfoos Consulting",
-      "download_url": "https://github.com/rdryfoos/specassay/releases/download/v0.2.0/specassay-check-0.2.0.zip",
+      "version": "0.6.2",
+      "description": "Gate 2 refuses silent gaps and emits a trace-manifest (`trace-manifest.json`).",
+      "author": "Rik Dryfoos",
+      "download_url": "https://github.com/rdryfoos/specassay/releases/download/v0.6.2/specassay-check-0.6.2.zip",
       "repository": "https://github.com/rdryfoos/specassay",
-      "homepage": "https://github.com/rdryfoos/specassay",
+      "homepage": "https://www.specassay.com",
       "documentation": "https://github.com/rdryfoos/specassay/blob/main/extensions/specassay-check/README.md",
       "license": "MIT",
       "category": "visibility",
       "effect": "read-write",
       "requires": {
-        "speckit_version": ">=0.14.0"
+        "speckit_version": ">=0.14.0,<2.0.0",
+        "tools": [
+          {
+            "name": "bash",
+            "required": true,
+            "version": ">=3.2"
+          },
+          {
+            "name": "python3",
+            "version": ">=3.8",
+            "required": true
+          }
+        ]
       },
       "provides": {
-        "commands": 1,
+        "commands": 5,
         "hooks": 1
       },
       "tags": [
@@ -32,7 +44,8 @@
       ],
       "verified": false,
       "created_at": "2026-08-06T00:00:00Z",
-      "updated_at": "2026-08-06T00:00:00Z"
+      "updated_at": "2026-11-28T00:00:00Z",
+      "sha256": "373c534313abb65a894ab580b7e7b5aaa32a54cd16e8d6182baef314108605c7"
     }
   }
 }
