@@ -1,11 +1,13 @@
-name: SpecAssay Thread Report
+name: SpecAssay Report
 
 # Illuminate first, refuse second — and as separate steps. The report ALWAYS
 # posts a briefing on the PR, even when the Gate is broken (so the comment
 # explains *what* broke in thread terms). A final step then re-reads the head
 # Gate and fails the job if the thread is broken — that ✗ is the block; the
-# comment is never the block. A team wanting the affirm rung sets
-# offthread_ack: required in the config and gates on a separate human step.
+# comment is never the block. The affirm rung (offthread_ack / intent_ack:
+# required) renders real checkboxes in the comment; the Ack status step below
+# sets specassay/ack to failure until a human ticks them, and ack-gate.yml
+# re-reads the ticks on every comment edit.
 on:
   pull_request:
     paths:
@@ -14,9 +16,10 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  statuses: write
 
 jobs:
-  thread-report:
+  specassay-report:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR head (full history for base + head)
@@ -24,7 +27,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Gate 2 — emit the PR-head manifest (tolerate a broken Gate)
+      - name: "Gate 2: emit the PR-head manifest (tolerate a broken Gate)"
         run: |
           set -uo pipefail
           APP="$PWD/examples/example-app"
@@ -35,8 +38,15 @@ jobs:
           SPECASSAY_CONFIG="$APP/specassay-check-config.yml" \
             bash extensions/specassay-check/scripts/check-traceability.sh || true
           cp "$APP/trace-manifest.json" /tmp/head.json
+          # The authorship sentence reads the v5 sidecar, which thread-report.py
+          # looks for beside --head. Without it the report says "No author
+          # counts: the v5 manifest was not found beside the head manifest"
+          # directly under the verdict line. The shipped ci-thread-report.sh has
+          # always copied it; this workflow predates that script and was still
+          # copying by hand, so it lost the sentence on every comment it posted.
+          cp "$APP/trace-manifest.v5beta.json" /tmp/head.v5beta.json
 
-      - name: Gate 2 — emit the base manifest (from the PR base commit)
+      - name: "Gate 2: emit the base manifest (from the PR base commit)"
         run: |
           set -uo pipefail
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
@@ -53,7 +63,7 @@ jobs:
           git diff --name-only "${{ github.event.pull_request.base.sha }}...HEAD" > /tmp/changed.txt
           echo "Changed:"; cat /tmp/changed.txt
 
-      - name: Build the Thread Report
+      - name: Build the SpecAssay Report
         run: |
           python3 extensions/specassay-check/scripts/thread-report.py \
             --base /tmp/base.json --head /tmp/head.json \
@@ -64,7 +74,7 @@ jobs:
             --out /tmp/report.md
           echo "----- report -----"; cat /tmp/report.md
 
-      - name: Post / update the Thread Report comment (sticky)
+      - name: Post / update the SpecAssay Report comment (sticky)
         uses: actions/github-script@v7
         env:
           REPORT_PATH: /tmp/report.md
@@ -83,13 +93,39 @@ jobs:
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
 
-      - name: Gate verdict — refuse a broken thread (the block, posted separately)
+      - name: "Ack status: required human ticks (the affirm rung)"
+        uses: actions/github-script@v7
+        env:
+          REPORT_PATH: /tmp/report.md
+        with:
+          script: |
+            // Required ack boxes render as task-list items whose suffix names
+            // the `..._ack: required` key. A fresh post is always unticked, so
+            // the status starts red; ack-gate.yml flips it when a human ticks.
+            // No required boxes -> no status at all (nothing to gate).
+            const fs = require('fs');
+            const body = fs.readFileSync(process.env.REPORT_PATH, 'utf8');
+            const required = body.match(/^- \[[ x]\] .*required`\)_\s*$/gm) || [];
+            if (required.length === 0) return;
+            const unticked = required.filter(l => l.startsWith('- [ ]')).length;
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: context.payload.pull_request.head.sha,
+              context: 'specassay/ack',
+              state: unticked ? 'failure' : 'success',
+              description: unticked
+                ? `${unticked} tick(s) needed: tick the box in the comment on this pull request`
+                : 'All ticks given',
+              target_url: context.payload.pull_request.html_url,
+            });
+
+      - name: "Gate verdict: refuse a broken thread (the block, posted separately)"
         run: |
           set -euo pipefail
           ok=$(python3 -c "import json,sys; print(json.load(open('/tmp/head.json')).get('gate',{}).get('ok', True))")
           if [ "$ok" != "True" ]; then
-            echo "::error::Golden Thread broken — the Gate refuses. See the Thread Report comment above."
+            echo "::error::Requirements check failed. See the comment on this pull request."
             python3 -c "import json; [print(' -', f.get('kind'), f.get('detail','')) for f in json.load(open('/tmp/head.json')).get('gate',{}).get('failures',[])]"
             exit 1
           fi
-          echo "Golden Thread intact."
+          echo "Requirements check passed."
