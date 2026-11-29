@@ -1303,16 +1303,31 @@ def read_serves(s):
     rest = s[m.end():]
     served, consumed = [], 0
     for tok in re.finditer(r"[^\s,;]+", rest):
-        bare = tok.group(0).strip("`*.()[]").strip()
+        bare = tok.group(0).strip("`*_:.()[]").strip()
         if OBJ_ID_RE.match(bare):
             if bare not in served:
                 served.append(bare)
             consumed = tok.end()
             continue
+        # @covers AC-CASE-30d -- a token that is nothing but marks, before the
+        # first objective, is the mark's own dressing and not the end of the
+        # run: `**Serves:** OBJ-X` puts the colon inside the bold, so what
+        # follows the matched `Serves:` is `**` and then the objective. Read as
+        # the end of the run, that spelling was not a declaration at all and
+        # the story read as serving nothing, with nothing printed about why.
+        if not bare and not served:
+            continue
         break
     if not served:
         return [], s
-    cleaned = (s[:m.start()].rstrip() + " " + rest[consumed:].lstrip()).strip()
+    # @covers AC-CASE-30d -- cut the declaration whole. Marks that TOUCH the
+    # matched word on its left opened the declaration (`**Serves OBJ-X.**`,
+    # `(**Serves** OBJ-X)`), and are part of it; marks separated from it by a
+    # space closed something earlier (`a **bold** word Serves OBJ-X`) and are
+    # the statement's own. The closing marks ride on the last token, which is
+    # consumed above.
+    left = re.sub(r"[*_(\[]+$", "", s[:m.start()])
+    cleaned = (left.rstrip() + " " + rest[consumed:].lstrip()).strip()
     return served, re.sub(r"\s{2,}", " ", cleaned).strip()
 
 for id_ in ids:
@@ -1320,6 +1335,14 @@ for id_ in ids:
     n = def_line_by_id.get(id_)
     if n and 1 <= n <= len(reg_text):
         s = re.sub(r"^[\s#\-*\[\]xX]+", "", reg_text[n - 1]).strip()
+        # @covers FR-GATE-230, AC-GATE-230a -- the cut above takes the list
+        # mark and an ID's OPENING emphasis and stops at the ID, so a registry
+        # that writes `- **US-X-10** text` had every statement begin
+        # `US-X-10** text`. The marks that close the ID's own emphasis go with
+        # it. A plain ID has none, and the line reads exactly as it did.
+        # Asterisks only: they are the one emphasis the cut above opens, and
+        # the one a definition line is recognised through.
+        s = re.sub(r"^(%s)\*+" % re.escape(id_), r"\1", s)
         m = AUTHORSHIP_RE.search(s)
         if m:
             # Strip the declaration out of the statement: it is metadata about
@@ -1500,7 +1523,7 @@ if OBJECTIVES_ON:
 #     switch is how an estate that has burned it down keeps it down.
 #   an objective nothing serves -> DIAGNOSTIC, always, and never a refusal.
 #     "Nothing" is exact: a declaration from any row serves it, a requirement
-#     as much as a story (ruled 2026-11-28, and what this has always counted).
+#     as much as a story (decided 2026-11-28, and what this has always counted).
 #     FR-CASE-20 states the asymmetry as the whole design: an unserved
 #     objective is a promise nobody has started, which is honest and common,
 #     while a story serving nothing is work whose reason has gone missing.

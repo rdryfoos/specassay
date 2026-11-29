@@ -295,8 +295,11 @@ where that same ID lands once it has.
   - AC-GATE-220d — proven by `test_AC_GATE_220d_a_row_proven_only_by_data_is_named`.
   - AC-GATE-220e — proven by `test_AC_GATE_220e_a_function_named_suite_is_unchanged`.
 - FR-GATE-230 — A row's statement carries none of the line's own marks. Minted
-  2026-11-28 from issue 97.
-  - AC-GATE-230a — a bold ID leaves nothing behind in the statement.
+  2026-11-28 from issue 97, proven by
+  `extensions/specassay-check/tests/test_gate_230_statement_marks.py`.
+  - AC-GATE-230a — proven by
+    `test_AC_GATE_230a_a_bold_id_leaves_nothing_behind`, tier off and on, and
+    its control `test_AC_GATE_230a_a_plain_id_reads_exactly_as_it_did`.
 - FR-DOCS-80 — A mark classifies one claim, and a table row is one claim. Shipped
   2026-10-05, proven by `tests/test_doc_versions.py`.
   - AC-DOCS-30 — proven by `test_AC_DOCS_30_a_table_row_is_its_own_claim`,
@@ -351,8 +354,11 @@ where that same ID lands once it has.
     Read on the story's own registry line, per that criterion's amendment of
     the same date.
   - AC-CASE-30c — proven by `test_AC_CASE_30c_a_shared_domain_is_not_an_edge`.
-  - AC-CASE-30d — every spelling a hand uses for a `Serves` declaration is read
-    and cut whole. Minted 2026-11-28 from issue 97.
+  - AC-CASE-30d — proven in `test_gate_230_statement_marks.py` by
+    `test_AC_CASE_30d_every_spelling_is_read_and_cut_whole`, in seven spellings,
+    `test_AC_CASE_30d_the_word_in_a_sentence_is_still_prose`,
+    `test_AC_CASE_30d_bold_that_closed_earlier_is_the_statements_own` and
+    `test_AC_CASE_30d_a_newly_read_declaration_can_be_refused`.
 - FR-CASE-40 — A story that serves nothing is report-only by default and a
   refusal under the project's own `block_orphan_story` ratchet. Shipped
   2026-11-19, proven by
