@@ -48,6 +48,30 @@ done
 [[ -n "$BASE_SHA" && -n "$OUT_DIR" ]] || usage
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+# @covers FR-THREAD-40, AC-THREAD-40a
+#
+# Which commit to compare against. A pull_request run checks out GitHub's merge
+# of the pull request's head into the base branch as it is today, and the base
+# sha it hands a workflow is the commit the branch last shared with the base. On
+# a pull request that has been open while the base moved, those are different
+# commits, and comparing the merge against the older one counts everything the
+# base branch did in between as the pull request's: its reworded rows, its
+# changed files. So when the checkout is that merge, which is known by its
+# second parent being the head it was told, the base is the merge's first
+# parent, the commit the pull request was actually merged with. A checkout of
+# the pull request's own head is compared with the commit given, as before.
+if [[ -n "$HEAD_SHA" ]]; then
+  told_head="$(git rev-parse -q --verify "${HEAD_SHA}^{commit}" 2>/dev/null || true)"
+  second_parent="$(git rev-parse -q --verify 'HEAD^2' 2>/dev/null || true)"
+  if [[ -n "$told_head" && "$second_parent" == "$told_head" ]]; then
+    merged_with="$(git rev-parse 'HEAD^1')"
+    if [[ "$merged_with" != "$(git rev-parse -q --verify "${BASE_SHA}^{commit}" 2>/dev/null || true)" ]]; then
+      echo "The checkout is the pull request merged into ${merged_with:0:12}; comparing against that, not ${BASE_SHA:0:12}." >&2
+    fi
+    BASE_SHA="$merged_with"
+  fi
+fi
 PROJECT="${PROJECT#./}"
 PROJECT="${PROJECT%/}"
 [[ -z "$PROJECT" ]] && PROJECT="."
