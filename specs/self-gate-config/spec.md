@@ -246,6 +246,13 @@ where that same ID lands once it has.
     `test_AC_THREAD_30b_a_superseded_objective_is_counted_as_superseded`,
     `test_AC_THREAD_30b_no_objectives_means_no_sentence` and
     `test_AC_THREAD_30b_no_v5_file_means_no_sentence`.
+- FR-THREAD-40 — The comment describes the pull request's own change: the
+  comparison is against the base the pull request was merged with, and a
+  rewording is a change to the promise's own words. Minted 2026-11-28, built in
+  `scripts/ci-thread-report.sh` and `scripts/thread-report.py`.
+  - AC-THREAD-40a — the base a merged checkout is compared with.
+  - AC-THREAD-40b — a declaration, a full stop or bold marks are not a rewording.
+  - AC-THREAD-40c — turning the objective tier on rewords nothing.
 - FR-GATE-190 — A check that cannot run is red: the entry point refuses an
   unparseable implementation, an exit 0 with no manifest, and silence on either
   stream. Shipped 2026-10-02, proven by `@covers` in
