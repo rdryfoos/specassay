@@ -1,10 +1,10 @@
 # SpecAssay Quickstart
 
-## See a Thread Report
+## See a SpecAssay Report
 
 <!-- @covers FR-DOCS-60 -->
 
-This page takes you from a blank Claude Code session to a **Thread Report**, the
+This page takes you from a blank Claude Code session to a **SpecAssay Report**, the
 one comment SpecAssay posts on a pull request saying what the change did to your
 requirements and which changed files no requirement claims, on a tiny sample
 project you build here. You will write one requirement down, build it, give it a
@@ -28,7 +28,7 @@ wrong you can name the block it went wrong in.
 
 | Thing | Pinned to |
 | --- | --- |
-| SpecAssay | **v0.6.1**, published 2026-11-28. <!-- specassay:stale-ok the release being cut has no published assets until its tag, so this pin stays on the release every receipt below was captured on; it moves only when all thirteen blocks are replayed on the new one, which is what happened at the last three cuts and caught a bad capture once --> This is what `specify bundle install` gives you, and it is what every receipt below was captured on. |
+| SpecAssay | **v0.6.2**, published 2026-11-28. <!-- specassay:current --> This is what `specify bundle install` gives you, and it is what every receipt below was captured on. |
 | GitHub Spec Kit | **v1.0.4**. SpecAssay's manifests accept `>=0.14.0,<2.0.0`, and the floor was checked at v0.5.1 on 2026-09-17: the bundle installs and the Gate runs on Spec Kit 0.14.0, though that version does not scaffold the settings file, so the Gate there reports `config: MISSING` and continues on defaults. <!-- specassay:stale-ok the 0.14.0 floor claim records a run on v0.5.1 and cannot be re-observed without re-running on that release; the floor itself is re-checked each release in CI --> Newer Spec Kit releases exist and the manifests accept them; 1.0.4 is what this page was captured on, and block 2 pins it. |
 | uv | 0.13.7 |
 | Python | 3.13.5 |
@@ -38,21 +38,25 @@ wrong you can name the block it went wrong in.
 from this file and run in order on 2026-11-28, on Linux, against those exact
 versions, and the output quoted under each block is that run's real output,
 trimmed to the lines that carry the receipt, never a sketch of what it might
-say. All thirteen were replayed that day on **v0.6.1**, installed the way block 4
-installs it, from the catalogs. The replay was held until the catalogs carried
-the release's sha256, which is how this repository leaves them, so the one
-install it made was of an archive Spec Kit checked against that digest before
-unpacking it.
+say. All thirteen were replayed that evening on **v0.6.2**, installed the way
+block 4 installs it, from the catalogs. The replay was held until the catalogs
+carried the release's sha256, which is how this repository leaves them, so the
+one install it made was of an archive Spec Kit checked against that digest
+before unpacking it.
 
-**What the replay found.** Blocks 1 to 12 reproduced, receipt for receipt,
-including block 4's seven shipped scripts and block 11's two changed files no
-requirement claims. Every quoted line was compared with the run's output by
-program rather than by eye. The only lines that differ from the previous
-capture are the ones that name the machine: the three versions in block 1 and
-the Python version in block 5, which are updated here, and the commit hash in
-block 3, which is different on every machine. <!-- specassay:provenance --> The
-previous replay, on v0.5.6, reproduced all of them unchanged too, and the one
-before it corrected two: block 4 had reported four scripts before the Gate
+**What the replay found.** Blocks 1 to 10 reproduced, receipt for receipt,
+including block 4's seven shipped scripts. Every quoted line was compared with
+the run's output by program rather than by eye, and the comparison named the
+lines that differ. They are the ones this release meant to change, in blocks 11
+and 12: the comment is now named the SpecAssay Report and says in one line what
+it is, two of its summary lines carry a colon where they carried a dash, and its
+last line says what blocks instead of defining three words. Both receipts are
+quoted here as the run printed them. Block 11 still finds the same two changed
+files no requirement claims. The commit hash in block 3 is different on every
+machine, as always. <!-- specassay:provenance --> The replay before this one, on
+v0.6.1 earlier the same day, reproduced every block unchanged, as did the one on
+v0.5.6, and the one
+before that corrected two: block 4 had reported four scripts before the Gate
 became a launcher and an implementation, and a capture taken by hand rather than
 by block 3 had shown seven off-thread files where the page said two, because
 block 3 writes a `.gitignore` that keeps the manifests and Python's
@@ -62,13 +66,16 @@ pin moves on a replay rather than on a tag.
 
 **Block 13 was finished by a person, and it corrected the page.** That block
 ends with someone opening a file in a browser, which a run of commands cannot
-do. Its command ran with the rest. Then, the same day at about 5:00 PM Eastern,
-the project's owner loaded the replay's own `trace-manifest.json` into Loupe on
-his own machine and read back what the screen showed: one row, `AC-GREET-10`,
-with a green `PROVEN` badge, under a header reading *Gate accepted this
-manifest*. This page had said the header would read that the Golden Thread is
-intact. Loupe stopped saying that on 2026-10-06, when it moved to plain words,
-and block 13 now quotes what Loupe says today.
+do. Its command ran with the rest. The look itself was made on the earlier
+replay that day: at about 5:00 PM Eastern the project's owner loaded that
+replay's own `trace-manifest.json` into Loupe on his own machine and read back
+what the screen showed: one row, `AC-GREET-10`, with a green `PROVEN` badge,
+under a header reading *Gate accepted this manifest*. This page had said the
+header would read that the Golden Thread is intact. Loupe stopped saying that on
+2026-10-06, when it moved to plain words, and block 13 now quotes what Loupe
+says today. The evening replay did not repeat the look, and did not need to: the
+file it wrote was compared with the one he loaded, and the two differ only in
+the folder they name and the time they were written.
 
 **One thing this replay did not repeat, said plainly.** Block 2's install line
 was not rerun: Spec Kit 1.0.4 was already on the machine, installed from its
@@ -217,9 +224,9 @@ commit recording what it looked like before SpecAssay arrived.
 Two notes on what just happened. `specify init` does **not** create a git
 repository for you at v1.0.4 (git is an opt-in Spec Kit extension), <!-- specassay:pinned Spec Kit -->
 which is why
-you ran `git init` yourself; the Thread Report in block 11 needs git history to
+you ran `git init` yourself; the SpecAssay Report in block 11 needs git history to
 know what changed. And the `.gitignore` line keeps the tour's emitted files out of
-git so the Thread Report's file list stays about your code; in a real repository,
+git so the report's file list stays about your code; in a real repository,
 whether you commit the emitted manifest is your call, and CI emits it either way.
 
 ---
@@ -496,7 +503,7 @@ acceptance-criterion altitude.
 
 The last three lines set up block 11. `base.trace-manifest.json` is a snapshot of
 the thread as it stands right now, and the `thread-base` tag marks the commit it
-belongs to; the Thread Report compares *before* against *after*, so it needs both.
+belongs to; the SpecAssay Report compares *before* against *after*, so it needs both.
 
 ---
 
@@ -700,13 +707,13 @@ you have the idea.
 
 ---
 
-## 11. Land the Thread Report
+## 11. Land the SpecAssay Report
 
 The Gate answers one question: does anything have a promise with nothing behind
 it. That is a yes or a no, and it is the half that can stop a build. This block is
 the other half, the half that talks to a person.
 
-The **Thread Report** is a short briefing posted on a change, saying what that
+The **SpecAssay Report** is a short briefing posted on a change, saying what that
 change did to your requirements: which ones changed, and which changed files no
 requirement claims. It never refuses anything. It just tells the reviewer what to
 look at.
@@ -732,14 +739,14 @@ cat thread-report.md
 **You should now see** the five changed files, then the report:
 
 ```text
-## 🧵 Thread Report
+## SpecAssay Report<br><sub>What this change was asked to do, and what it changed that no requirement asked for.</sub>
 
 🟢 **Ready to review** · **1** now has a test · **2** changed files no requirement claims
 
 1 requirement came from the case, 0 from the project (design 0, retrospective 0, constitution 0).
 
 <details>
-<summary><b>What changed</b> — 1 requirement in 1 area</summary>
+<summary><b>What changed</b>: 1 requirement in 1 area</summary>
 
 **GREET**
 
@@ -750,7 +757,7 @@ cat thread-report.md
 </details>
 
 <details>
-<summary><b>Changed files no requirement claims</b> — 2 files</summary>
+<summary><b>Changed files no requirement claims</b>: 2 files</summary>
 
 Changed, but nothing in them names a requirement this pull request moved. Not a defect: a refactor and unwanted scope look the same here. Worth a glance:
 
@@ -760,7 +767,7 @@ Changed, but nothing in them names a requirement this pull request moved. Not a 
 </details>
 
 ---
-<sub>This comment reports; it never blocks. A changed file no requirement claims is a note, not a failure. <b>Words used here:</b> <b>Golden Thread</b>, the chain from a requirement to the code and test that answer for it. <b>Off thread</b>, a changed file no requirement claims. <b>Mint</b>, to write a new requirement into the registry. Set `offthread_ack: record|required` in the SpecAssay config to add a human tick.</sub>
+<sub>This comment reports; it never blocks. The check blocks when the Gate refuses. A changed file no requirement claims is a note, not a failure. The SpecAssay config can ask a person to tick off the unclaimed files, for the record or before merge.</sub>
 ```
 
 **What just happened:** you got the paragraph a reviewer would get, generated
@@ -789,10 +796,10 @@ requirement there is no rest; on a real one, an area's unchanged requirements ar
 summarised under its table by state rather than listed, so the report stays about
 this change without losing the state around it.
 
-Three words in that comment are ours and not plain English, so it defines them
-itself, in the one line at the bottom: **Golden Thread**, **off thread**, and
-**mint**. Nothing above that line asks you to know a word before you can act on
-it.
+The comment carries no glossary, because it is written in ordinary words:
+requirements, tests, files and pull requests. Its first line says what it is, and
+its last line says what blocks and what never does: the comment reports, and the
+check is what blocks.
 
 `--project-root .` is not optional: without it the tool measures paths from the
 config file's own directory and reads every changed file as off-thread.
@@ -819,7 +826,7 @@ bash .specify/extensions/specassay-check/scripts/install-ci.sh
 
 ```text
 wrote .github/workflows/specassay.yml (project root: .)
-  On every pull request it runs the Gate on the head and on the base, posts one Thread Report comment saying what the change did to your promises, and fails the check if the Gate refuses. A local run before you push is still worth having; this is the run that protects the thread.
+  On every pull request it runs the Gate on the head and on the base, posts one SpecAssay Report comment saying what the change did to your promises, and fails the check if the Gate refuses. A local run before you push is still worth having; this is the run that protects the thread.
   Commit it along with .specify/, then open a pull request.
 ```
 
@@ -885,7 +892,7 @@ joined by a line: the requirement, the code and the test. All three show
 `AC-GREET-10`, and that is one ID, not three: the code carries it in the `@covers`
 mark you wrote in block 8 and the test carries it in its name, which is how the
 three are joined. That is the same file the Gate wrote in block 10 and
-the same file the Thread Report read in block 11: one small, portable record of
+the same file the SpecAssay Report read in block 11: one small, portable record of
 what you promised, what carries it, and what proves it.
 
 **What just happened:** a tool that knows nothing about your project told you the
@@ -907,11 +914,11 @@ deterministic check agree, then broke the promise quietly, and watched the same
 check refuse while your test suite still said everything was fine. The file it
 emitted, `trace-manifest.json`, carries that whole story in a form a viewer, a
 reviewer, or a colleague three years from now can read without you in the room.
-The Thread Report turned that file into a briefing about one change: what moved
+The SpecAssay Report turned that file into a briefing about one change: what moved
 on the thread, and what changed alongside it that nothing on the thread accounts
 for.
 
-**The next step.** This page is step one, see a Thread Report on a toy project
+**The next step.** This page is step one, see a SpecAssay Report on a toy project
 you built in a sitting; step two raises a full governed estate, a real repository
 under the thread with the orchestration layer driving it, and lands when its own
 trial completes.
@@ -968,6 +975,6 @@ reach the page on its next build.*
 *Next, when you want the full reference rather than a walkthrough: the
 [README](./README.md) for what SpecAssay is and how it installs into a real
 project, [`PROMOTION-CONTRACT.md`](./PROMOTION-CONTRACT.md) for the rules the Gate
-enforces, [`docs/thread-report.md`](./docs/thread-report.md) for the Thread Report
+enforces, [`docs/thread-report.md`](./docs/thread-report.md) for the SpecAssay Report
 in CI, and [`docs/troubleshooting.md`](./docs/troubleshooting.md), where every
 entry was taught by a real incident.*
