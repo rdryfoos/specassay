@@ -294,6 +294,9 @@ where that same ID lands once it has.
   - AC-GATE-220c — proven by `test_AC_GATE_220c_any_delimiter_after_the_id`.
   - AC-GATE-220d — proven by `test_AC_GATE_220d_a_row_proven_only_by_data_is_named`.
   - AC-GATE-220e — proven by `test_AC_GATE_220e_a_function_named_suite_is_unchanged`.
+- FR-GATE-230 — A row's statement carries none of the line's own marks. Minted
+  2026-11-28 from issue 97.
+  - AC-GATE-230a — a bold ID leaves nothing behind in the statement.
 - FR-DOCS-80 — A mark classifies one claim, and a table row is one claim. Shipped
   2026-10-05, proven by `tests/test_doc_versions.py`.
   - AC-DOCS-30 — proven by `test_AC_DOCS_30_a_table_row_is_its_own_claim`,
@@ -348,6 +351,8 @@ where that same ID lands once it has.
     Read on the story's own registry line, per that criterion's amendment of
     the same date.
   - AC-CASE-30c — proven by `test_AC_CASE_30c_a_shared_domain_is_not_an_edge`.
+  - AC-CASE-30d — every spelling a hand uses for a `Serves` declaration is read
+    and cut whole. Minted 2026-11-28 from issue 97.
 - FR-CASE-40 — A story that serves nothing is report-only by default and a
   refusal under the project's own `block_orphan_story` ratchet. Shipped
   2026-11-19, proven by
