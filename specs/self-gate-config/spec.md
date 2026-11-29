@@ -300,7 +300,9 @@ where that same ID lands once it has.
     `test_AC_CASE_20a_a_case_with_no_objectives_says_so_and_refuses_nothing`
     and `test_AC_CASE_20a_a_missing_case_file_refuses_nothing`.
   - AC-CASE-20b — proven by
-    `test_AC_CASE_20b_an_objective_no_story_serves_is_backlog_and_named`.
+    `test_AC_CASE_20b_an_objective_no_story_serves_is_backlog_and_named`
+    and, for the reading ruled 2026-11-28 that any row serves,
+    `test_AC_CASE_20b_an_objective_only_a_requirement_serves_is_served`.
   - AC-CASE-20c — proven by
     `test_AC_CASE_20c_numbering_on_the_case_headings_is_decoration`.
   - AC-CASE-20d — proven by

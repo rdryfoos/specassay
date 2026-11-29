@@ -341,6 +341,30 @@ def test_AC_CASE_20b_an_objective_no_story_serves_is_backlog_and_named(project):
     assert "rollup" not in row
 
 
+def test_AC_CASE_20b_an_objective_only_a_requirement_serves_is_served(project):
+    """Ruled 2026-11-28: any row. In the true fixture no story names
+    OBJ-POWER-10; the cross-cutting requirement FR-WALK-01 is the only row
+    that does. That objective has been started, so it is not reported."""
+    assert not any("US-" in ln and "OBJ-POWER-10" in ln for ln in TRUE_REGISTRY)
+    _fixture(project)
+    proc, manifest = project.run()
+
+    assert proc.returncode == 0, proc.stderr
+    unserved = [d["id"] for d in manifest["gate"]["diagnostics"] if d["kind"] == "objective-unserved"]
+    assert unserved == [], manifest["gate"]["diagnostics"]
+
+    # And the control, one declaration different: take OBJ-POWER-10 off the
+    # requirement and nothing serves it, so the same run names it.
+    lines = list(TRUE_REGISTRY)
+    lines[3] = "  - FR-WALK-01 — Turns are spoken, never shown. **Serves**: OBJ-WALK-10"
+    _fixture(project, lines)
+    proc, manifest = project.run()
+    assert proc.returncode == 0, proc.stderr
+    assert [d["id"] for d in manifest["gate"]["diagnostics"] if d["kind"] == "objective-unserved"] == [
+        "OBJ-POWER-10"
+    ]
+
+
 def test_AC_CASE_50b_the_colour_rule_is_the_weakest_started_status(project):
     """Ratified 2026-09-22: the weakest started status among GAP,
     tracked-debt and proven; backlog and retired counted, never coloured; and
