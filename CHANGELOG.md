@@ -3,6 +3,80 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
+## 0.6.2 (2026-11-28)
+
+Components: bundle 0.6.2, extension 0.6.2, preset 0.6.2.
+
+**The comment is named the SpecAssay Report.** It was the Thread Report, a name
+taken from its own mechanism, which tells a stranger nothing about what the
+comment is for. The title line now carries the name and one plain line under
+it: *What this change was asked to do, and what it changed that no requirement
+asked for.* The spool of thread is gone from the title; the name says which
+tool wrote the comment.
+
+**The footer says what blocks.** The comment never blocks, the check blocks
+when the Gate refuses, and a changed file no requirement claims is a note and
+not a failure. The footer's hint about the human tick now describes the
+setting in words and prints no configuration key.
+
+**A pull request that changes the requirements says so, and says who should
+merge it.** When a pull request adds, retires or rewords a requirement, one line
+directly under the verdict reads: *This pull request changes what the code is
+required to do. Someone who owns the requirements should merge.* The line asks;
+nothing checks who merges. Where a CODEOWNERS file names an owner for the
+registry file, the line names that owner instead, read by GitHub's own rules: the first of
+`.github/CODEOWNERS`, `CODEOWNERS` and `docs/CODEOWNERS` that exists, and the
+last pattern in it that matches. The handle is a live mention, so GitHub
+notifies whoever it names. An owner given only as an email address is not
+printed. `thread-report.py` takes `--repo-root` to say where to look, and the
+shipped CI passes it.
+
+**An added or a retired requirement now reads `🟡 Needs a person`**, as a
+reworded one already did. Expect amber on every pull request that adds a
+requirement, the first pull request after an install included, since every
+requirement is new there. Nothing new blocks: only the verdict's words change,
+no status is set from them, and no workflow reads them.
+
+**The em dashes are out of what the comment prints**: the two fold summaries,
+the reworded list, the two marks beside a file to check, the two required tick
+lines, and the *Where* cell that used one to say that nothing answers for the
+move, which now reads `none`. The tick lines keep their `- [ ]` prefix and
+their backticked suffix, so the workflows that find them still do.
+
+**The footer's list of words is gone.** It defined Golden Thread, off thread
+and mint. The comment prints none of the three, so it needs no glossary.
+
+**The job is named `specassay-report`.** It was `thread-report`, and it is the
+name a pull request's list of checks shows. An upgrade alone does not change
+it: `install-ci.sh` will not overwrite a workflow that differs from the one it
+ships, so the new name arrives when you run
+`bash .specify/extensions/specassay-check/scripts/install-ci.sh --force`. **If
+your branch rules require the `thread-report` check by name, change that name
+to `specassay-report` in the same sitting**, or the required check will wait
+for a job that no longer runs. `specassay/ack` keeps its name.
+
+**What does not change.** The hidden marker the comment is found by, so no
+open pull request gets a second comment. The script's file names and the
+workflow's file name. The `offthread_ack` and `intent_ack` keys and their
+flags. Every dated receipt of what a past run printed.
+
+**What still shows the old name, and why.** `ONBOARD.md` and the quoted blocks
+in `docs/thread-report.md` are captures of what a published release printed.
+They are replayed on this release once it is published, and take the new name
+then, with the picture beside them.
+
+**Why the patch digit.** The estate's test is whether anything a release ships
+can refuse something that passed before. The Gate refuses nothing new here:
+the changes are to what the comment says and to what one job is called. A
+verdict that now reads `Needs a person` holds no merge. The one case that could
+argue the other way is the job's new name. A project that requires the check
+`thread-report` by name, takes the new workflow with `install-ci.sh --force`,
+and does not change that name in its branch rules will see its pull requests
+wait for a check that never reports. That is the project's own required check
+waiting and not the Gate refusing, it follows only from a step the project
+takes itself, and the remedy is one name changed in one place, which is why
+this entry says so twice.
+
 ## 0.6.1 (2026-11-25)
 
 Components: bundle 0.6.1, extension 0.6.1, preset 0.6.1.
