@@ -116,6 +116,17 @@ catalog entry and URLs (3–7 business days; they do not audit code).
 
 ## Cutting the next release 🔁
 
+**First, look at the two pinned actions.** The shipped workflow,
+`extensions/specassay-check/ci/specassay.yml`, names `actions/checkout` and
+`actions/github-script` by full commit, with the release beside each. If either
+has a newer release in the major line we use, read the commit that release's tag
+points at from the action's own repository, and move the commit and the note
+beside it on every `uses:` line that names the action, in the shipped workflow
+and under `.github/workflows/`. Say it in the changelog, with what an adopter
+does to take it (`install-ci.sh --force`). `AC-COLD-30d` holds the shape of a
+pin and not its age: nothing refuses an old one, so this paragraph is the only
+thing that moves it.
+
 Bump versions in the three manifests + `catalogs/*.json` (and refresh the
 catalog entries inlined in the three issue bodies here), update
 CHANGELOG.md, then run the **Release** workflow
