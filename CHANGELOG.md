@@ -3,7 +3,9 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
-## Unreleased
+## 0.7.0 (2026-12-01)
+
+Components: bundle 0.7.0, extension 0.7.0, preset 0.7.0.
 
 **The comment describes the pull request's own change.** Two faults the last
 release showed on real pull requests the day it was published.
@@ -66,9 +68,20 @@ differs; look at the difference it names, then run it with `--force`, and put
 back anything of your own that the difference showed. `--force` always replaces
 the whole file.
 
-**The digit.** Three of these remove false findings or change words and refuse
-nothing new. One, the newly read spelling of `Serves`, can refuse a run that
-passed before, which by this project's own test is the minor digit.
+**Why the minor digit moves.** Three of these remove false findings or change
+words and refuse nothing new. One, the newly read spelling of `Serves`, can
+refuse a run that passed before. The practice written down under 0.5.1 <!-- specassay:provenance -->
+moves the minor digit when a release can refuse something that passed before,
+and this release can, so it does. Read **This one can turn a passing run red**,
+above, before you take it. All three components move together, per the
+versioning law recorded under 0.3.3. <!-- specassay:provenance -->
+
+**Registry.** `FR-THREAD-40` with `AC-THREAD-40a`/`b`/`c`, `FR-GATE-230` with
+`AC-GATE-230a`, `AC-CASE-30d` and `AC-COLD-30d`, minted before the code and
+carried by `T960`, `T961` and `T962`. `FR-CASE-20`, `AC-CASE-20b` and
+`AC-THREAD-30b` are amended to say what the Gate has always counted, a
+declaration from any row, carried by `T959`. `FR-DOCS-60` takes the comment's
+new name.
 
 ## 0.6.2 (2026-11-28)
 
