@@ -44,7 +44,8 @@
       ],
       "verified": false,
       "created_at": "2026-08-06T00:00:00Z",
-      "updated_at": "2026-12-01T00:00:00Z"
+      "updated_at": "2026-12-01T00:00:00Z",
+      "sha256": "3ed28c0b4a07b540dfad9cacbf4631d31b572713d69765adee8740277ebc94e6"
     }
   }
 }

@@ -29,7 +29,8 @@
         "gate",
         "sdd"
       ],
-      "verified": false
+      "verified": false,
+      "sha256": "8d4a47b1b8a53d46a8bf5ec429a576e3878444d5ee72715584f38ff3aadc12df"
     }
   }
 }
