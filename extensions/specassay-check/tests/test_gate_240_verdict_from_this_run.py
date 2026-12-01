@@ -17,13 +17,14 @@ carry it, so what is proved is what CI runs.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
-import yaml
 
 EXT_SRC = Path(__file__).resolve().parents[1]
 REPO = EXT_SRC.parents[1]
@@ -231,13 +232,22 @@ def test_AC_GATE_240c_a_missing_head_is_refused_and_a_missing_base_is_not(tmp_pa
 
 
 def _verdict_step(workflow: Path):
-    doc = yaml.safe_load(workflow.read_text(encoding="utf-8"))
-    found = [
-        step for job in doc["jobs"].values() for step in job.get("steps", [])
-        if str(step.get("name", "")).startswith("Gate verdict")
-    ]
-    assert len(found) == 1, f"{workflow}: expected one verdict step, found {len(found)}"
-    return found[0]["run"]
+    """The text of the verdict step's `run: |` block, read from the file as
+    plain lines so the proof needs nothing but the standard library: the block
+    is every line indented deeper than its `run:` key."""
+    lines = workflow.read_text(encoding="utf-8").split("\n")
+    named = [i for i, l in enumerate(lines)
+             if re.match(r"\s*- name:\s*\"?Gate verdict", l)]
+    assert len(named) == 1, f"{workflow}: expected one verdict step, found {len(named)}"
+    at = named[0] + 1
+    assert re.match(r"\s*run:\s*\|\s*$", lines[at]), f"{workflow}: the step's run block is not where it was"
+    key = len(lines[at]) - len(lines[at].lstrip())
+    block = []
+    for l in lines[at + 1:]:
+        if l.strip() and len(l) - len(l.lstrip()) <= key:
+            break
+        block.append(l)
+    return textwrap.dedent("\n".join(block))
 
 
 WORKFLOWS = [
