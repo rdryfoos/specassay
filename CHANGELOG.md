@@ -3,6 +3,59 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
+## 0.8.0 (2026-12-01)
+
+Components: bundle 0.8.0, extension 0.8.0, preset 0.8.0.
+
+**A pass is read only from a verdict this run wrote.** One fault, found by
+reading the shipped CI and proved on a made-up project (issue 103). No adopter
+is known to have been caught by it.
+
+*A check that did not run could read as a pass.* The shipped CI sequence,
+`ci-thread-report.sh`, ran the Gate, let it fail, and then copied whatever
+manifest was at the manifest's path. If your project commits
+`trace-manifest.json` and the Gate could not run at all on a pull request, the
+file it copied was the one from your last passing run, and the pull request got
+a green tick and a green comment. The sequence now moves any manifest aside
+before the run and takes only one this run wrote. With none, it stops, says in
+one line that the check did not run and that this is not a pass, and puts back
+what it moved. The base commit is held to the same rule; a base whose check did
+not run is said so in the log and every row reads as new, as it does for a base
+with no SpecAssay at all. This part is in the script, so updating the bundle is
+enough. A project that keeps the manifest out of git already went red here, and
+now does so in the tool's words.
+
+*A result with no verdict read as a pass.* The step that turns the pull request
+red, and the comment's first line, both took a result with no `gate.ok` in it
+as a pass. The Gate always writes one, so no run of the Gate produced such a
+file; a hand-made file, a cut-short one or another tool's did. Only `ok` that
+is true is a pass now. Anything else is red, the step says `The result carries
+no verdict, so this is not a pass`, and the comment reads `Do not merge yet`
+with the same reason under it. `thread-report.py` also refuses to build a
+report when there is no file at `--head`; no file at `--base` still means every
+row is new.
+
+**To take the second part:** the verdict step is in the workflow file you
+installed, so `install-ci.sh` will refuse because your file differs. Look at
+the difference it names, then run it with `--force`, and put back anything of
+your own that the difference showed. `--force` always replaces the whole file.
+The two pinned actions are the same commits as in the last release.
+
+**This one can turn a passing run red.** Only in the two cases above: a pull
+request whose check never ran and whose pass came from an old committed file,
+and a result with no verdict in it. Neither was a pass. If you call
+`ci-thread-report.sh` or `thread-report.py` from your own scripts, the first
+can now exit 1 where it exited 0, and the second exits 1 where it printed a
+green report for a `--head` that did not exist.
+
+**Why the minor digit moves.** The practice written down under 0.5.1 <!-- specassay:provenance -->
+moves the minor digit when a release can refuse something that passed before,
+and this release can. All three components move together, per the versioning
+law recorded under 0.3.3. <!-- specassay:provenance -->
+
+**Registry.** `FR-GATE-240` with `AC-GATE-240a`/`b`/`c`/`d`, minted before the
+code and carried by `T963`.
+
 ## 0.7.0 (2026-12-01)
 
 Components: bundle 0.7.0, extension 0.7.0, preset 0.7.0.

@@ -6,11 +6,11 @@
     "specassay": {
       "name": "SpecAssay",
       "id": "specassay",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "description": "Appends durable-ID, Carries, and SpecAssay vocabulary onto Spec Kit spec, tasks, and constitution templates.",
       "author": "Rik Dryfoos",
       "repository": "https://github.com/rdryfoos/specassay",
-      "download_url": "https://github.com/rdryfoos/specassay/releases/download/v0.7.0/specassay-preset-0.7.0.zip",
+      "download_url": "https://github.com/rdryfoos/specassay/releases/download/v0.8.0/specassay-preset-0.8.0.zip",
       "homepage": "https://www.specassay.com",
       "documentation": "https://github.com/rdryfoos/specassay/blob/main/presets/specassay/README.md",
       "license": "MIT",
@@ -28,8 +28,7 @@
         "sdd"
       ],
       "created_at": "2026-08-06T00:00:00Z",
-      "updated_at": "2026-12-01T00:00:00Z",
-      "sha256": "2b3e49ff7969d95d4aa69915849703552fa462565079f6a42f283ba1c21d0561"
+      "updated_at": "2026-12-01T00:00:00Z"
     }
   }
 }
