@@ -233,7 +233,7 @@ where that same ID lands once it has.
     `test_cold_30_ci_workflow.py`, which reads both workflows.
 - FR-THREAD-30 — A red report says what refused, by kind and count, in the
   first line under the verdict, and a report on a project with objectives says
-  what the case defines. Shipped 2026-11-25 in 0.6.1, proven by
+  what the case defines. Shipped 2026-11-25 in 0.6.1, proven by <!-- specassay:provenance -->
   `extensions/specassay-check/tests/test_thread_30_red_says_why.py`.
   - AC-THREAD-30a — proven by
     `test_AC_THREAD_30a_a_red_report_names_the_refusal_and_counts_it`, which
@@ -340,12 +340,12 @@ where that same ID lands once it has.
     `test_AC_CASE_20e_a_real_second_definition_is_still_refused` — the last of
     the three is the control, because a reader of the other two would be right
     to ask whether the duplicate refusal had simply been turned off.
-    Shipped 2026-11-25 in 0.6.1, and it amends this criterion's parent: a line
+    Shipped 2026-11-25 in 0.6.1, and it amends this criterion's parent: a line <!-- specassay:provenance -->
     a case quotes is not a definition at all, so neither the first nor the
     second reading of one mints anything.
   - AC-CASE-20f — proven by
     `test_AC_CASE_20f_an_anchor_after_the_id_is_read_past`. Shipped
-    2026-11-25 in 0.6.1.
+    2026-11-25 in 0.6.1. <!-- specassay:provenance -->
   - AC-CASE-30a — proven by
     `test_AC_CASE_30a_a_story_carries_its_objective_as_its_first_parent`,
     `test_AC_CASE_30a_a_walk_from_a_test_reaches_an_objective`,
@@ -384,7 +384,7 @@ where that same ID lands once it has.
 - FR-CASE-70 — An objective can be called off: `**Superseded**: (YYYY-MM-DD):
   reason` on its own definition line makes its row read `retired`, keeps the ID
   and the record, and takes it out of the unserved count. Shipped 2026-11-25 in
-  0.6.1, proven by `extensions/specassay-check/tests/test_case_objective_tier.py`
+  0.6.1, proven by `extensions/specassay-check/tests/test_case_objective_tier.py` <!-- specassay:provenance -->
   and `tests/test_objective_tier_sample.py`.
   - AC-CASE-70a — proven by
     `test_AC_CASE_70a_a_superseded_objective_is_a_retired_row` and, on a
