@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR head (full history for base + head)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -86,7 +86,7 @@ jobs:
           echo "----- report -----"; cat /tmp/report.md
 
       - name: Post / update the SpecAssay Report comment (sticky)
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         env:
           REPORT_PATH: /tmp/report.md
         with:
@@ -105,7 +105,7 @@ jobs:
             }
 
       - name: "Ack status: required human ticks (the affirm rung)"
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         env:
           REPORT_PATH: /tmp/report.md
         with:
