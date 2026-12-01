@@ -24,38 +24,39 @@ wrong you can name the block it went wrong in.
 
 ---
 
-## Pinned, as of 2026-11-28
+## Pinned, as of 2026-12-01
 
 | Thing | Pinned to |
 | --- | --- |
-| SpecAssay | **v0.6.2**, published 2026-11-28. <!-- specassay:stale-ok the release being cut has no published assets until its tag, so this pin stays on the release every receipt below was captured on; it moves only when all thirteen blocks are replayed on the new one, which is what happened at the last four cuts and caught a bad capture once --> This is what `specify bundle install` gives you, and it is what every receipt below was captured on. |
+| SpecAssay | **v0.7.0**, published 2026-12-01. <!-- specassay:current --> This is what `specify bundle install` gives you, and it is what every receipt below was captured on. |
 | GitHub Spec Kit | **v1.0.4**. SpecAssay's manifests accept `>=0.14.0,<2.0.0`, and the floor was checked at v0.5.1 on 2026-09-17: the bundle installs and the Gate runs on Spec Kit 0.14.0, though that version does not scaffold the settings file, so the Gate there reports `config: MISSING` and continues on defaults. <!-- specassay:stale-ok the 0.14.0 floor claim records a run on v0.5.1 and cannot be re-observed without re-running on that release; the floor itself is re-checked each release in CI --> Newer Spec Kit releases exist and the manifests accept them; 1.0.4 is what this page was captured on, and block 2 pins it. |
 | uv | 0.13.7 |
 | Python | 3.13.5 |
 | git | 2.47.3 |
 
 **Where the receipts come from.** The page's own paste-blocks were extracted
-from this file and run in order on 2026-11-28, on Linux, against those exact
+from this file and run in order on 2026-12-01, on Linux, against those exact
 versions, and the output quoted under each block is that run's real output,
 trimmed to the lines that carry the receipt, never a sketch of what it might
-say. All thirteen were replayed that evening on **v0.6.2**, installed the way
+say. All thirteen were replayed that morning on **v0.7.0**, installed the way
 block 4 installs it, from the catalogs. The replay was held until the catalogs
 carried the release's sha256, which is how this repository leaves them, so the
 one install it made was of an archive Spec Kit checked against that digest
 before unpacking it.
 
-**What the replay found.** Blocks 1 to 10 reproduced, receipt for receipt,
+**What the replay found.** Blocks 1 to 12 reproduced, receipt for receipt,
 including block 4's seven shipped scripts. Every quoted line was compared with
-the run's output by program rather than by eye, and the comparison named the
-lines that differ. They are the ones this release meant to change, in blocks 11
-and 12: the comment is now named the SpecAssay Report and says in one line what
-it is, two of its summary lines carry a colon where they carried a dash, and its
-last line says what blocks instead of defining three words. Both receipts are
-quoted here as the run printed them. Block 11 still finds the same two changed
-files no requirement claims. The commit hash in block 3 is different on every
-machine, as always. <!-- specassay:provenance --> The replay before this one, on
-v0.6.1 earlier the same day, reproduced every block unchanged, as did the one on
-v0.5.6, and the one
+the run's output by program rather than by eye, and the comparison named one
+line that differs: the commit hash in block 3, which is different on every
+machine, as always. The page now quotes this run's. Block 11 still finds the
+same two changed files no requirement claims, and its report is the one the
+replay before this one printed, byte for byte. What this release changed is
+what the workflow of block 12 does on a pull request, which a run on one
+machine does not reach; the sentence under that block now says it.
+<!-- specassay:provenance --> The replay before this one, on v0.6.2 on
+2026-11-28, took the comment's new name into blocks 11 and 12. The one on
+v0.6.1 earlier that day reproduced every block unchanged, as did the one on
+v0.5.6, and the one <!-- specassay:provenance -->
 before that corrected two: block 4 had reported four scripts before the Gate
 became a launcher and an implementation, and a capture taken by hand rather than
 by block 3 had shown seven off-thread files where the page said two, because
@@ -66,14 +67,14 @@ pin moves on a replay rather than on a tag.
 
 **Block 13 was finished by a person, and it corrected the page.** That block
 ends with someone opening a file in a browser, which a run of commands cannot
-do. Its command ran with the rest. The look itself was made on the earlier
-replay that day: at about 5:00 PM Eastern the project's owner loaded that
+do. Its command ran with the rest. The look itself was made on a replay of
+2026-11-28: at about 5:00 PM Eastern that day the project's owner loaded that
 replay's own `trace-manifest.json` into Loupe on his own machine and read back
 what the screen showed: one row, `AC-GREET-10`, with a green `PROVEN` badge,
 under a header reading *Gate accepted this manifest*. This page had said the
 header would read that the Golden Thread is intact. Loupe stopped saying that on
 2026-10-06, when it moved to plain words, and block 13 now quotes what Loupe
-says today. The evening replay did not repeat the look, and did not need to: the
+says today. This replay did not repeat the look, and did not need to: the
 file it wrote was compared with the one he loaded, and the two differ only in
 the folder they name and the time they were written.
 
@@ -83,7 +84,7 @@ own tag as block 2 does, and `specify --version` printed the line block 2
 quotes, so the page and the run agree on every version in the table.
 
 An unpinned quickstart rots silently, so this one carries its versions and its
-date. If you are reading it long after 2026-11-28, the versions above are what it
+date. If you are reading it long after 2026-12-01, the versions above are what it
 was true for.
 
 ---
@@ -207,7 +208,7 @@ git log --oneline -1
 and then one commit line like:
 
 ```text
-a434f34 Spec Kit project, before SpecAssay
+f27480a Spec Kit project, before SpecAssay
 ```
 
 If `git commit` stops with *"Please tell me who you are"*, git has no identity on
@@ -832,7 +833,7 @@ wrote .github/workflows/specassay.yml (project root: .)
 
 That is the whole of it. The workflow is one file, it needs no secrets, and it
 needs nothing else wired up: it runs the Gate on your pull request's head and
-again on the commit it branched from, works out which files changed, builds the
+again on the commit it would be merged onto, works out which files changed, builds the
 same report you read in block 11, and posts it as one comment that it updates in
 place on every push rather than piling up new ones. Then, separately, it fails the
 check if the Gate refused, so the red tick is the block and the comment is never
