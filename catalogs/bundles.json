@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-01T00:00:00Z",
+  "updated_at": "2026-12-02T00:00:00Z",
   "catalog_url": "https://raw.githubusercontent.com/rdryfoos/specassay/main/catalogs/bundles.json",
   "bundles": {
     "specassay": {
@@ -29,7 +29,8 @@
         "gate",
         "sdd"
       ],
-      "verified": false
+      "verified": false,
+      "sha256": "e0c9d9bd82c3f1dd6dd4e756cb74dd5142fa9cdf4ed24a22b2bfda142d9f4575"
     }
   }
 }
