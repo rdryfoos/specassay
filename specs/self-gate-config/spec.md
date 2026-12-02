@@ -300,6 +300,21 @@ where that same ID lands once it has.
   - AC-GATE-230a — proven by
     `test_AC_GATE_230a_a_bold_id_leaves_nothing_behind`, tier off and on, and
     its control `test_AC_GATE_230a_a_plain_id_reads_exactly_as_it_did`.
+- FR-GATE-240 — A pass is read only from a verdict this run wrote. Minted
+  2026-12-01 from issue 103, proven by
+  `extensions/specassay-check/tests/test_gate_240_verdict_from_this_run.py`.
+  - AC-GATE-240a — proven by
+    `test_AC_GATE_240a_a_gate_that_cannot_run_is_not_read_from_the_committed_manifest`,
+    `test_AC_GATE_240a_a_base_that_cannot_run_is_not_read_from_its_committed_manifest`
+    and the control `test_AC_GATE_240a_a_gate_that_runs_and_refuses_still_gets_its_report`.
+  - AC-GATE-240b — proven by
+    `test_AC_GATE_240b_a_result_with_no_verdict_is_not_a_pass` and the control
+    `test_AC_GATE_240b_a_true_verdict_and_a_false_one_read_as_they_did`.
+  - AC-GATE-240c — proven by
+    `test_AC_GATE_240c_a_missing_head_is_refused_and_a_missing_base_is_not`.
+  - AC-GATE-240d — proven by
+    `test_AC_GATE_240d_the_verdict_step_passes_only_on_a_true_verdict`, run on
+    the shipped workflow's step and on this repository's own.
 - FR-DOCS-80 — A mark classifies one claim, and a table row is one claim. Shipped
   2026-10-05, proven by `tests/test_doc_versions.py`.
   - AC-DOCS-30 — proven by `test_AC_DOCS_30_a_table_row_is_its_own_claim`,

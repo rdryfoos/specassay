@@ -19,7 +19,9 @@
 # Writes into <dir>: head.json, base.json (when the base has the extension),
 # changed.txt, report.md. Exits 0 whenever it produced a report, including when
 # the Gate refused: the refusal is in head.json for the caller to act on, and a
-# broken thread must still get its briefing.
+# broken thread must still get its briefing. Exits 1, with no head.json and no
+# report, when the Gate did not run on the head at all: there is then no result,
+# and a manifest left at the path by an earlier run is not one.
 set -euo pipefail
 
 export LC_ALL=C
@@ -108,12 +110,40 @@ manifest_path() {
 # The Gate on the PR head. It always writes the manifest and then exits non-zero
 # if the thread is broken, so the refusal is carried in the file rather than by
 # stopping here: a broken thread still gets its report.
+#
+# @covers FR-GATE-240, AC-GATE-240a
+#
+# Only a manifest this run wrote is a result. A project may commit its manifest,
+# and a Gate that cannot run at all writes nothing, so a file found at the path
+# afterwards could be the last passing run's. Whatever is there is moved aside
+# first; a file at the path after the run is then this run's, and no file means
+# the check did not run. That is a refusal, said in one line on both streams as
+# the Gate's own entry point says its refusals, and what was moved aside goes
+# back so the tree is left as it was found.
 HEAD_REL="$(manifest_path "$CONFIG")"
+v5="${HEAD_REL%.json}.v5beta.json"
+ASIDE="$(mktemp -d)"
+[[ -f "$ROOT/$HEAD_REL" ]] && mv "$ROOT/$HEAD_REL" "$ASIDE/manifest"
+[[ -f "$ROOT/$v5" ]] && mv "$ROOT/$v5" "$ASIDE/v5"
 SPECASSAY_PROJECT_ROOT="$ROOT" SPECASSAY_CONFIG="$CONFIG" \
   bash "$EXT/scripts/check-traceability.sh" || true
+if [[ ! -f "$ROOT/$HEAD_REL" ]]; then
+  [[ -f "$ASIDE/manifest" ]] && mv "$ASIDE/manifest" "$ROOT/$HEAD_REL"
+  [[ -f "$ASIDE/v5" ]] && mv "$ASIDE/v5" "$ROOT/$v5"
+  rm -rf "$ASIDE"
+  line="FAIL: the requirements check did not run on this commit, so there is no result to report. This is not a pass. Its own words are above."
+  echo "$line"
+  echo "$line" >&2
+  exit 1
+fi
 cp "$ROOT/$HEAD_REL" "$OUT_DIR/head.json"
-v5="${HEAD_REL%.json}.v5beta.json"
-[[ -f "$ROOT/$v5" ]] && cp "$ROOT/$v5" "$OUT_DIR/head.v5beta.json"
+if [[ -f "$ROOT/$v5" ]]; then
+  cp "$ROOT/$v5" "$OUT_DIR/head.v5beta.json"
+elif [[ -f "$ASIDE/v5" ]]; then
+  # Not rewritten by this run: back where it was, and not taken as a result.
+  mv "$ASIDE/v5" "$ROOT/$v5"
+fi
+rm -rf "$ASIDE"
 
 # The Gate on the base commit, in a throwaway worktree. A base that predates the
 # install has no script to run: the report then treats every row as new, which is
@@ -127,9 +157,16 @@ if [[ -f "$BEXT/scripts/check-traceability.sh" ]]; then
   BCONFIG="$BEXT/specassay-check-config.yml"
   [[ -f "$BCONFIG" ]] || BCONFIG="$BEXT/config-template.yml"
   BASE_REL="$(manifest_path "$BCONFIG")"
+  # The same rule as the head (AC-GATE-240a): a manifest committed on the base
+  # is not this run's. The worktree is thrown away, so it is simply removed.
+  rm -f "$BROOT/$BASE_REL"
   SPECASSAY_PROJECT_ROOT="$BROOT" SPECASSAY_CONFIG="$BCONFIG" \
     bash "$BEXT/scripts/check-traceability.sh" || true
-  [[ -f "$BROOT/$BASE_REL" ]] && cp "$BROOT/$BASE_REL" "$OUT_DIR/base.json"
+  if [[ -f "$BROOT/$BASE_REL" ]]; then
+    cp "$BROOT/$BASE_REL" "$OUT_DIR/base.json"
+  else
+    echo "The requirements check did not run on the base commit; every row reads as new." >&2
+  fi
 else
   echo "No SpecAssay on the base commit; every row reads as new." >&2
 fi

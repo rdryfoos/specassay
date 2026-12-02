@@ -123,13 +123,20 @@ jobs:
       - name: Gate verdict, posted separately from the report
         run: |
           set -euo pipefail
-          ok=$(python3 -c "import json; print(json.load(open('/tmp/specassay/head.json')).get('gate',{}).get('ok', True))")
-          if [ "$ok" != "True" ]; then
-            echo "::error::Requirements check failed. See the comment on this pull request."
-            python3 -c "import json; [print(' -', f.get('kind'), f.get('detail','')) for f in json.load(open('/tmp/specassay/head.json')).get('gate',{}).get('failures',[])]"
+          # Only a verdict that is literally true is a pass. A result that does
+          # not say is not one: the check may not have run.
+          said=$(python3 -c "import json; g=json.load(open('/tmp/specassay/head.json')).get('gate'); ok=g.get('ok') if isinstance(g, dict) else None; print('pass' if ok is True else 'refused' if ok is False else 'none')")
+          if [ "$said" = "pass" ]; then
+            echo "Requirements check passed."
+            exit 0
+          fi
+          if [ "$said" != "refused" ]; then
+            echo "::error::The result carries no verdict, so this is not a pass. The requirements check may not have run."
             exit 1
           fi
-          echo "Requirements check passed."
+          echo "::error::Requirements check failed. See the comment on this pull request."
+          python3 -c "import json; [print(' -', f.get('kind'), f.get('detail','')) for f in json.load(open('/tmp/specassay/head.json')).get('gate',{}).get('failures',[])]"
+          exit 1
 
   ack-gate:
     if: github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, 'specassay-thread-report')

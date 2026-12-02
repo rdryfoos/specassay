@@ -29,7 +29,7 @@ specify preset add --from https://github.com/rdryfoos/specassay/releases/latest/
 Or pin the exact release, which is the form a catalog entry carries:
 
 ```bash
-specify preset add --from https://github.com/rdryfoos/specassay/releases/download/v0.7.0/specassay-preset-0.7.0.zip
+specify preset add --from https://github.com/rdryfoos/specassay/releases/download/v0.8.0/specassay-preset-0.8.0.zip
 ```
 
 Or from a checkout, for development:

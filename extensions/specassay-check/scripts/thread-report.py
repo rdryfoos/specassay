@@ -69,11 +69,41 @@ REPORT_PLAIN_LINE = (
 )
 
 
-def load_manifest(path: str) -> dict:
+def load_manifest(path: str, required: bool = False) -> dict:
+    """@covers FR-GATE-240, AC-GATE-240c
+
+    A missing base is not a fault: every row then reads as new. A missing head
+    is one, because the report's verdict is read from it and no file is not a
+    pass.
+    """
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
+        if required:
+            raise SystemExit(
+                f"FAIL: no result at {path}. The report is built from the result "
+                "the Gate wrote for the head, and without one there is nothing "
+                "to report. This is not a pass."
+            )
         return {"rows": [], "gate": {"ok": True}}
+
+
+NO_VERDICT_LINE = (
+    "⚠️ The result carries no verdict. The check did not say this passed, so "
+    "it is not read as a pass. Look at the run before anything else."
+)
+
+
+def gate_verdict(head: dict):
+    """@covers FR-GATE-240, AC-GATE-240b
+
+    True for a pass, False for a refusal, None when the result does not say.
+    Only a literal true is a pass; a missing `gate`, a missing `ok` and any
+    other value are all "does not say".
+    """
+    gate = head.get("gate")
+    ok = gate.get("ok") if isinstance(gate, dict) else None
+    return ok if isinstance(ok, bool) else None
 
 
 AUTHORSHIP_VALUES = ("case", "design", "retrospective", "constitution")
@@ -173,7 +203,8 @@ def refusal_line(head: dict) -> str | None:
     that started would be the blocking rung wearing the illuminate rung's
     clothes.
     """
-    failures = ((head.get("gate") or {}).get("failures")) or []
+    gate = head.get("gate")
+    failures = (gate.get("failures") if isinstance(gate, dict) else None) or []
     if not failures:
         return None
     counted: dict[str, int] = {}
@@ -755,7 +786,8 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
            owners: list | None = None) -> str:
     moved = what_moved(base, head)
     h = rows_by_id(head)
-    gate_ok = head.get("gate", {}).get("ok", True)
+    said = gate_verdict(head)
+    gate_ok = said is True
     near_set = {n["path"] for n in near}
     # Rows whose move is a registry edit (minted or restated) rather than a carrier
     # change — for these, the change that moved the row lives in the registry file.
@@ -865,6 +897,11 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
     # @covers FR-THREAD-30, AC-THREAD-30a -- the first thing under the verdict,
     # because a reader who has just been told not to merge is owed the reason
     # before anything else on the page.
+    # @covers AC-GATE-240b -- a red verdict with no finding under it would
+    # leave the reader guessing, so the reason is the first thing under it.
+    if said is None:
+        out.append(NO_VERDICT_LINE)
+        out.append("")
     refused = refusal_line(head)
     if refused:
         out.append(refused)
@@ -1182,7 +1219,7 @@ def main() -> int:
     args = ap.parse_args()
 
     base = load_manifest(args.base)
-    head = load_manifest(args.head)
+    head = load_manifest(args.head, required=True)
     cfg = read_config(args.config)
     read_declaration_patterns(args.config)
     changed = read_changed(args.changed_files)
