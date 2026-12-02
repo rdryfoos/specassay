@@ -3,7 +3,7 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
-## 0.8.0 (2026-12-01)
+## 0.8.0 (2026-12-02)
 
 Components: bundle 0.8.0, extension 0.8.0, preset 0.8.0.
 
