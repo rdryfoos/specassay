@@ -3,6 +3,44 @@
 All notable changes to the SpecAssay bundle. Versions follow [semver](https://semver.org);
 the bundle version leads, component versions are listed per release.
 
+## Unreleased
+
+**An ID that an unchecked task carries is not proven.** Until now the Gate
+asked about proof first and never consulted the open tasks for a row that had
+it. A story read `proven` from one `@covers` mark while unchecked tasks still
+carried it, and a criterion with a passing test read `proven` beside the open
+task for the work. The open task is now asked first, for every type of row: an
+ID that an unchecked task carries is `tracked-debt` until the box is ticked,
+and then its proof decides as before.
+
+**What will drop when you take this.** Every row that has a test or a mark and
+is still carried by an unchecked task moves from `proven` to `tracked-debt`.
+Your `proven` count goes down by that many on the day you upgrade, and the
+comment on the pull request that upgrades will report each as a change of
+state. Nothing is refused for it: `tracked-debt` passes. To get a row back,
+tick the task if the work is done, or leave it if it is not. A task left
+unchecked after its work shipped is the usual cause. One thing to know before
+you tick: an unchecked task also excuses an ID that no spec cites, and a ticked
+one does not, as has always been so. If the Gate then says `registry ID missing
+from specs`, cite the ID in its spec.
+
+**An unchecked task carries the IDs in its `**Carries**:` list and no others.**
+The scan for open tasks took every ID anywhere on the task's line. An ID
+mentioned in the line's prose was excused by that task, and would now be held
+back by it. The list is read as the Carries check has read it since 0.5.4: <!-- specassay:provenance -->
+the IDs straight after the mark, up to the first word that is not an ID. An ID
+in an unchecked task's `**Retires**:` record is excused as before.
+
+**This one can turn a passing run red.** If the only thing excusing a
+criterion with no test, or a registry ID missing from your specs, was an
+unchecked task that named it outside its Carries list, that excuse is gone and
+the Gate refuses with `silent gap` or `registry ID missing from specs`. The
+refusal names the task and line that mention it and says the task does not
+carry it. Put the ID in that task's Carries list, or give it a task of its own.
+
+**Registry.** `FR-GATE-250` with `AC-GATE-250a`/`b`/`c`, minted before the code
+and carried by `T964`.
+
 ## 0.8.0 (2026-12-02)
 
 Components: bundle 0.8.0, extension 0.8.0, preset 0.8.0.

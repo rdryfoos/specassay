@@ -72,7 +72,7 @@ Same shape as a failure (`{ kind, detail, id? }`), but never sets `gate.ok` to `
 | `status`          | `proven` \| `tracked-debt` \| `GAP` \| `backlog` in this file; `trace-manifest.v5beta.json` adds a fifth, `retired` |
 | `implementations` | `{ path, line, excerpt }` from coverage annotations          |
 | `proofs`          | `{ name, path, line }` from test-encoded AC IDs              |
-| `carryingTasks`   | `{ path, line, excerpt }` open checkbox tasks that name this ID (via `Carries:`): the carriers that excuse **both** `tracked-debt` and anointed `backlog`. The row's `status` says which state they excuse; viewers must key color on `status`, not on the presence of carrying tasks. |
+| `carryingTasks`   | `{ path, line, excerpt }` open checkbox tasks that carry this ID in their `Carries:` list (an ID named elsewhere on the line is not carried): the carriers that excuse **both** `tracked-debt` and anointed `backlog`. The row's `status` says which state they excuse; viewers must key color on `status`, not on the presence of carrying tasks. |
 | `attestedBy`      | Optional operator stamp; `null` until attribution exists     |
 | `parent`          | Durable ID of this row's nearest enclosing row, or `null` — derived, never authored; see **`parent` and `rollup`**, below |
 | `rollup`          | `{ rows, proven, tracked-debt, backlog, GAP, retired }` — present only on rows with at least one descendant; see **`parent` and `rollup`**, below |
@@ -81,8 +81,8 @@ Same shape as a failure (`{ kind, detail, id? }`), but never sets `gate.ok` to `
 
 | Status         | Who                                                  | Meaning                                                      |
 | -------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
-| `proven`       | AC: named proof; US/FR/NFR: `@covers` or named proof | Named carrier exists (not "tests ran green")                 |
-| `tracked-debt` | Any                                                  | Work started (spec/impl presence), proof missing, excused by an open task with `Carries:` (`carryingTasks` lists those tasks) |
+| `proven`       | AC: named proof; US/FR/NFR: `@covers` or named proof | Named carrier exists (not "tests ran green"), and no unchecked task carries the ID |
+| `tracked-debt` | Any                                                  | Work started (spec, mark or test present) and an unchecked task carries the ID in its `Carries:` list (`carryingTasks` lists those tasks). Asked before proof: a row with a passing test or a `@covers` mark is still `tracked-debt` while such a task is unchecked, so `proofs` and `implementations` can be non-empty on a row in this state |
 | `GAP`          | **AC only** (silent gap)                             | Neither named proof nor open debt; the Gate refuses; the viewer frays |
 | `backlog`      | Any                                                  | Planning altitude: US/FR/NFR without own carrier, or any ID **anointed into backlog** (registry entry + open `Carries:` TODO and nothing else). **Not** a silent gap; do not fray |
 | `retired`      | Any (v5beta only)                                    | Withdrawn on purpose, not violated: derives entirely from an explicit `**Retires**: <id-list> (<YYYY-MM-DD>): <reason>` record on an open task — there is no settable status field. Checked ahead of every other branch, so a retired ID's underlying proof/pending state never shows through. In this file (v4), the row is absent from `rows[]` entirely; see **`retired`**, below |

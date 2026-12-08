@@ -101,7 +101,9 @@ def test_dotted_id_gap_is_not_silently_green(project):
     project.prd("- AC-5.6.1a — A reconnect replays the queued cards.")
     project.write(
         "specs/cards/tasks.md",
-        "# Tasks\n\n- [ ] T001 Replay on reconnect — **Carries**: AC-5.6.1a\n",
+        # Ticked: since FR-GATE-250 an unchecked task holds its ID in debt,
+        # and this test is about the test name being read, not about that.
+        "# Tasks\n\n- [x] T001 Replay on reconnect — **Carries**: AC-5.6.1a\n",
     )
     project.write(
         "tests/test_cards.py",
