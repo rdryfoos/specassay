@@ -33,7 +33,7 @@ Passing does not mean "everything is done." It means nothing *unfinished* is *hi
 | State            | Meaning                                                      |
 | ---------------- | ------------------------------------------------------------ |
 | **proven**       | A named carrier exists (an AC test, or `@covers`/proof for US/FR/NFR). A fact that a carrier exists, not a claim the code is correct. |
-| **tracked-debt** | Started, proof missing, but admitted on an open task with `Carries:`. Visible, on the books. |
+| **tracked-debt** | Started and admitted on an open task with `Carries:`. Visible, on the books. An ID that an unchecked task carries stays here even when it has a test or a mark: tick the task and the proof decides. |
 | **backlog**      | A US/FR/NFR with no carrier yet, or an ID anointed into backlog (registry entry + open `Carries:` TODO). Planning altitude, not a silent gap. |
 | **GAP**          | A silent AC gap: neither proof nor open debt. The Golden Thread is broken; the Gate refuses. |
 | **retired**      | Withdrawn on purpose, not violated: an ID named in an explicit, dated `**Retires**:` record on an open task. Never a settable field — the record is the only way in. |

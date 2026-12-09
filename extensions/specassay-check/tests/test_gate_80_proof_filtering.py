@@ -69,7 +69,8 @@ def test_real_passing_test_still_appears_when_test_results_configured(project):
     # The fix must not throw out real proofs along with ghost ones.
     project.prd("- AC-WIDGET-01 — proven via a real test.")
     project.write("specs/backlog/spec.md", "AC-WIDGET-01\n")
-    project.write("specs/backlog/tasks.md", "- [ ] T0 backlog — **Carries**: AC-WIDGET-01\n")
+    # Ticked: since FR-GATE-250 an unchecked task holds its ID in debt.
+    project.write("specs/backlog/tasks.md", "- [x] T0 backlog — **Carries**: AC-WIDGET-01\n")
     project.write(
         "tests/test_thing.py",
         "def test_AC_WIDGET_01_real():\n    pass\n",

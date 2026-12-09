@@ -11,8 +11,11 @@ def test_AC_GATE_50_overlapping_src_globs_do_not_double_count(project):
     project.prd("- FR-FIX-01 — A thing.")
     project.write(
         "specs/backlog/tasks.md",
-        "- [ ] T900 stub — **Carries**: FR-FIX-01 (anointed backlog)\n",
+        # Ticked: since FR-GATE-250 an unchecked task holds its ID in debt.
+        # A ticked task no longer excuses the ID from the specs, so one cites it.
+        "- [x] T900 stub — **Carries**: FR-FIX-01\n",
     )
+    project.write("specs/backlog/spec.md", "FR-FIX-01\n")
     project.write(
         "src/thing.py",
         "# @covers FR-FIX-01\ndef thing():\n    return True\n",

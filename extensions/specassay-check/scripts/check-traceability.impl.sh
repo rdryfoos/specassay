@@ -667,6 +667,19 @@ sort -u "$tmp/spec.txt" -o "$tmp/spec.txt"
 : > "$tmp/tasks.txt"
 : > "$tmp/pending.txt"
 : > "$tmp/pending_hits.txt"
+: > "$tmp/pending_mentions.txt"
+
+# @covers FR-GATE-250, AC-GATE-250c -- the words a refusal adds when an
+# unchecked task names the ID outside its Carries list. Before 0.9.0 that
+# mention excused the ID, so a run that passed then and is refused now is told
+# exactly which line to look at. Empty when no open task names it.
+named_not_carried() {
+  local hit
+  hit="$(grep -m1 "^$1|" "$tmp/pending_mentions.txt" 2>/dev/null || true)"
+  [[ -n "$hit" ]] || return 0
+  hit="${hit#*|}"
+  printf ' (the unchecked task at %s:%s names it outside its Carries list, so that task does not carry it)' "${hit%|*}" "${hit##*|}"
+}
 while IFS= read -r f; do
   [[ -f "$f" ]] || continue
   grep -Eoh "$ID_RE" "$f" | sort -u >> "$tmp/tasks.txt" || true
@@ -676,15 +689,65 @@ while IFS= read -r f; do
   # (e.g. an em dash) in half, corrupting the excerpt and crashing the
   # Python side downstream. Truncation happens in Python instead, where
   # string slicing is codepoint-safe.
-  fold_tasks "$f" | grep -E '^[0-9]+:- \[ \]' | while IFS= read -r line; do
-    lineno="${line%%:*}"
-    rest="${line#*:}"
-    excerpt="$(printf '%s' "$rest" | tr '\t' ' ' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-    while IFS= read -r id; do
-      [[ -n "$id" ]] || continue
-      printf '%s|%s|%s|%s\n' "$f" "$lineno" "$id" "$excerpt"
-    done < <(grep -Eo "$ID_RE" <<<"$rest" || true)
-  done >> "$tmp/pending_hits.txt" || true
+  #
+  # @covers FR-GATE-250, AC-GATE-250c -- an unchecked task carries the IDs in
+  # its Carries list and no others. This scan took every ID anywhere on the
+  # line, which did no harm while an open task could only excuse a row. Now
+  # that an open task also holds a proven row back, a mention in prose ("this
+  # amends FR-X-10") would hold FR-X-10 back too. The list is read as
+  # FR-GATE-170 reads it: the run of ID tokens straight after the mark, stopped
+  # at the first token that is not an ID. An ID in the line's Retires record
+  # counts as before, so a withdrawn ID keeps the excuse it had. Every other ID
+  # on the line goes to pending_mentions.txt, which nothing reads for a verdict:
+  # it lets a refusal say "an open task names this, and does not carry it".
+  #
+  # One Python process per tasks file, fed from a file and never from inside
+  # a command substitution (bash 3.2 cannot parse a heredoc there).
+  fold_tasks "$f" | grep -E '^[0-9]+:- \[ \]' > "$tmp/open_tasks.txt" || true
+  OPEN_TASKS="$tmp/open_tasks.txt" OPEN_TASKS_FILE="$f" \
+  OPEN_MENTIONS="$tmp/pending_mentions.txt" \
+  CARRIES_MARK="$CARRIES_RE" RETIRES_MARK="$RETIRES_RE" CARRIES_ID_RE="$ID_RE" \
+    "$PYTHON" - >> "$tmp/pending_hits.txt" <<'OPENPY' || true
+import os, re, sys
+
+path = os.environ["OPEN_TASKS_FILE"]
+carries = re.compile(os.environ["CARRIES_MARK"])
+retires = re.compile(os.environ["RETIRES_MARK"])
+id_any = re.compile(os.environ["CARRIES_ID_RE"])
+id_whole = re.compile(r"^(?:%s)$" % os.environ["CARRIES_ID_RE"])
+out = sys.stdout.buffer
+
+with open(os.environ["OPEN_TASKS"], "rb") as fh, \
+        open(os.environ["OPEN_MENTIONS"], "ab") as mentions:
+    for raw in fh.read().decode("utf-8", errors="replace").split("\n"):
+        if ":" not in raw:
+            continue
+        lineno, rest = raw.split(":", 1)
+        excerpt = rest.replace("\t", " ").strip()
+        held = []
+        m = carries.search(rest)
+        if m:
+            for tok in re.split(r"[\s,;]+", rest[m.end():]):
+                if not tok:
+                    continue
+                bare = tok.strip("`*.()[]").strip()
+                if not id_whole.match(bare):
+                    break
+                held.append(bare)
+        m = retires.search(rest)
+        if m:
+            held += [x.group(0) for x in id_any.finditer(rest[m.end():].split("(", 1)[0])]
+        seen = set()
+        for id_ in held:
+            if id_ in seen:
+                continue
+            seen.add(id_)
+            out.write(("%s|%s|%s|%s\n" % (path, lineno, id_, excerpt)).encode("utf-8"))
+        for x in id_any.finditer(rest):
+            if x.group(0) not in seen:
+                seen.add(x.group(0))
+                mentions.write(("%s|%s|%s\n" % (x.group(0), path, lineno)).encode("utf-8"))
+OPENPY
 done < <(expand_glob "$TASKS_GLOB")
 sort -u "$tmp/tasks.txt" -o "$tmp/tasks.txt"
 cut -d'|' -f3 "$tmp/pending_hits.txt" 2>/dev/null | sort -u > "$tmp/pending.txt" || : > "$tmp/pending.txt"
@@ -960,7 +1023,7 @@ while IFS= read -r id; do
   if grep -qx "$id" "$tmp/pending.txt"; then
     continue
   fi
-  record_fail "spec-unclaimed" "$id" "registry ID missing from specs: $id"
+  record_fail "spec-unclaimed" "$id" "registry ID missing from specs: $id$(named_not_carried "$id")"
 done < <(comm -23 "$tmp/registry.txt" "$tmp/spec.txt")
 
 while IFS= read -r id; do
@@ -1086,7 +1149,7 @@ while IFS= read -r id; do
   if grep -qx "$id" "$tmp/retired.txt" 2>/dev/null; then
     continue
   fi
-  record_fail "silent-gap" "$id" "silent gap: $id has no test and no open tracked-debt task"
+  record_fail "silent-gap" "$id" "silent gap: $id has no test and no open tracked-debt task$(named_not_carried "$id")"
 done < "$tmp/registry.txt"
 
 # 5) Uncovered proof (Rule 4a). The mirror of orphan-covers (3, above):
@@ -1734,18 +1797,21 @@ def status_for(id_: str) -> str:
     # Open TODO splits by whether work started: spec/impl presence means debt
     # (excused incompleteness); registry entry + TODO and nothing else means
     # anointed backlog (minted on purpose, not yet picked up).
-    started = id_ in spec_ids or id_ in covered
+    #
+    # @covers FR-GATE-250, AC-GATE-250a, AC-GATE-250b -- the open task is asked
+    # before the proof, for every type. An unchecked task that carries an ID is
+    # a person saying the work is not finished, and until 0.9.0 a row that had
+    # proof was never looked up among them: a story read proven from one
+    # @covers mark with fourteen unchecked tasks still carrying it. A row with
+    # a passing test has started, whatever else it lacks.
+    started = id_ in spec_ids or id_ in covered or id_ in tested
+    if id_ in pending:
+        return "tracked-debt" if started else "backlog"
     if typ == "AC":
-        if id_ in tested:
-            return "proven"
-        if id_ in pending:
-            return "tracked-debt" if started else "backlog"
-        return "GAP"
+        return "proven" if id_ in tested else "GAP"
     # US/FR/NFR: planning altitude — backlog when no own carrier; not silent-gap / GAP.
     if id_ in covered or id_ in tested:
         return "proven"
-    if id_ in pending:
-        return "tracked-debt" if started else "backlog"
     return "backlog"
 
 status_by_id = {id_: status_for(id_) for id_ in ids}
@@ -2316,7 +2382,7 @@ SpecAssay Check (Gate 2): OK, registry empty (0 IDs in $REGISTRY)
   --authorship names who authored the row, one of case, design, retrospective or constitution, and it is the one field the tool will not fill for you. Leave it off and the row reads as unassigned, which is reported and not refused.
   Then rerun this check. Expect a refusal: the new ID has no spec, task, or test yet, so the Gate reports it as drift and a silent gap. That first honest red is the tool working.
   Clear it either way. An open task line carrying "**Carries**: AC-LOGIN-10", and nothing else yet, is anointed backlog: green and honest.
-  Or name the ID in a specs/*/spec.md and on a task line with **Carries**, then write a test named test_AC_LOGIN_10_...: proven. Spec and task without the test is tracked-debt, also green.
+  Or name the ID in a specs/*/spec.md and on a task line with **Carries**, then write a test named test_AC_LOGIN_10_... and tick the task: proven. While the task is unchecked, or without the test, it is tracked-debt, also green.
 EOF
   exit 0
 fi

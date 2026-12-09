@@ -315,6 +315,19 @@ where that same ID lands once it has.
   - AC-GATE-240d — proven by
     `test_AC_GATE_240d_the_verdict_step_passes_only_on_a_true_verdict`, run on
     the shipped workflow's step and on this repository's own.
+- FR-GATE-250 — An ID that an unchecked task carries is not proven. Minted
+  2026-12-08 on the owner's word, proven by
+  `extensions/specassay-check/tests/test_gate_250_open_task_holds_debt.py`.
+  - AC-GATE-250a — proven by
+    `test_AC_GATE_250a_a_proven_criterion_with_an_unchecked_task_is_debt` and
+    the control `test_AC_GATE_250a_ticking_the_task_lets_the_proof_decide`.
+  - AC-GATE-250b — proven by
+    `test_AC_GATE_250b_a_story_with_a_mark_and_an_unchecked_task_is_debt` and
+    the control `test_AC_GATE_250b_ticking_the_task_lets_the_mark_decide`.
+  - AC-GATE-250c — proven by
+    `test_AC_GATE_250c_a_mention_outside_the_carries_list_holds_nothing_back`,
+    `test_AC_GATE_250c_a_criterion_excused_only_by_a_mention_is_refused_and_told_where`
+    and `test_AC_GATE_250c_an_id_in_a_retires_record_is_excused_as_it_was`.
 - FR-DOCS-80 — A mark classifies one claim, and a table row is one claim. Shipped
   2026-10-05, proven by `tests/test_doc_versions.py`.
   - AC-DOCS-30 — proven by `test_AC_DOCS_30_a_table_row_is_its_own_claim`,

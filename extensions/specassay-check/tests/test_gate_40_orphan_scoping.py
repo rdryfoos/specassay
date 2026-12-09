@@ -78,8 +78,11 @@ def test_real_unfenced_mark_in_docs_still_detected(project):
     project.prd("- FR-WIDGET-99 — Something real.")
     project.write(
         "specs/backlog/tasks.md",
-        "- [ ] T900 stub — **Carries**: FR-WIDGET-99 (anointed backlog)\n",
+        # Ticked: since FR-GATE-250 an unchecked task holds its ID in debt.
+        # A ticked task no longer excuses the ID from the specs, so one cites it.
+        "- [x] T900 stub — **Carries**: FR-WIDGET-99\n",
     )
+    project.write("specs/backlog/spec.md", "FR-WIDGET-99\n")
     project.write(
         "docs/quickstart.md",
         "Quickstart body.\n\n<!-- @covers FR-WIDGET-99 -->\n",

@@ -147,7 +147,7 @@ Green does not mean everything is done. It means every acceptance criterion in t
 | State | Meaning |
 | --- | --- |
 | `proven` | A named carrier exists: an AC-named test, or a `@covers` mark for a US/FR/NFR. A fact that a carrier exists, not a claim the code is correct. |
-| `tracked-debt` | Started, proof missing, admitted on an open task with `**Carries**:`. Visible, on the books. |
+| `tracked-debt` | Started and admitted on an open task with `**Carries**:`. Visible, on the books. An ID that an unchecked task carries stays here even when it has a test or a mark: tick the task and the proof decides. Only the IDs in the task's `**Carries**:` list are carried; an ID named elsewhere on the line is a mention. |
 | `backlog` | A US/FR/NFR with no carrier yet, or any ID carried only by an open task TODO. Planning altitude, not a gap. |
 | `GAP` | An AC with neither proof nor open debt. The Gate refuses. |
 | `retired` | Withdrawn on purpose, recorded in a dated `**Retires**:` line on an open task. v5beta only. |
