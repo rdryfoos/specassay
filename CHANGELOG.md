@@ -41,6 +41,30 @@ carry it. Put the ID in that task's Carries list, or give it a task of its own.
 **Registry.** `FR-GATE-250` with `AC-GATE-250a`/`b`/`c`, minted before the code
 and carried by `T964`.
 
+**A file in a spec's folder is claimed.** The comment's list of changed files
+no requirement claims counted a file as claimed for four reasons, and none was
+the folder it is in. The papers a feature is planned with (`plan.md`,
+`research.md`, `data-model.md`, a checklist) were therefore listed on every
+pull request that planned a feature. A changed file is now also claimed when a
+folder above it holds a file matching your `specs` glob. The folder is looked
+for on disk in the checkout the report runs in, and among the pull request's
+own changed files, so a feature folder deleted whole is not listed paper by
+paper. The project's root folder never counts.
+
+**What this changes for you.** The list gets shorter and nothing is refused. If
+you ask for a tick on unclaimed files, you are asked on fewer pull requests.
+What it gives up: anything put in a spec's folder is claimed, a script as much
+as a note. The comment still says claimed or not, never by which requirement.
+
+**The list's first sentence says what is tested.** It read "nothing in it names
+a requirement this pull request moved", and the list never asked whether the
+requirement moved: a file tied to any requirement at all is claimed. The
+sentence now says that nothing ties the file to a requirement, and names the
+ways a file can be tied.
+
+**Registry.** `FR-THREAD-50` with `AC-THREAD-50a`/`b`, minted before the code
+and carried by `T965`.
+
 ## 0.8.0 (2026-12-02)
 
 Components: bundle 0.8.0, extension 0.8.0, preset 0.8.0.

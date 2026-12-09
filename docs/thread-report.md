@@ -306,22 +306,37 @@ of it. An area where everything moved carries no footnote at all.
 
 ### 3. Changed files no requirement claims
 
-The whole point, and also folded. Changed files that answer for **no requirement**
-this change moved:
+The whole point, and also folded. Changed files that nothing ties to **any
+requirement**:
 
 ```
 <details>
 <summary><b>Changed files no requirement claims</b>: 1 file</summary>
 
-Changed, but nothing in it names a requirement this pull request moved. Not a defect: a refactor and unwanted scope look the same here. Worth a glance:
+Changed, and nothing ties it to a requirement: no `@covers` line the check read, no test named for a requirement, and not the requirements file, a spec, a tasks file or a file in a spec's folder. Not a defect: a refactor and unwanted scope look the same here. Worth a glance:
 
 - `src/metrics.py`
 
 </details>
 ```
 
-`metrics.py` changed, but nothing in it carries an `@covers` line, is a test named
-for a requirement, or edits the registry, a spec or a tasks file. A legitimate
+A changed file is claimed when any one of these holds:
+
+- the check read an `@covers` line in it (it reads them in the files your
+  `src_globs` match, and nowhere else);
+- a test in it is named for a requirement;
+- it is the registry file, or its path matches your `specs` or `tasks` glob;
+- a folder above it holds a file matching your `specs` glob. The plan, the
+  research notes and the checklist that sit beside a `spec.md` belong to that
+  spec. The folder is looked for on disk in the checkout the report runs in, and
+  among the pull request's own changed files. The project's root folder never
+  counts.
+
+The requirement does not have to be one this pull request moved: a file tied to
+any requirement is claimed. And the last rule gives something up: anything put in
+a spec's folder is claimed, a script as much as a note.
+
+`metrics.py` changed, and none of those holds for it. A legitimate
 refactor and unwanted scope look **identical** from here, so the machine refuses to
 guess. It hands the reviewer a spotlight, not a verdict. If every changed file
 answers for a requirement, the report says so in one unfolded line: *Every changed
