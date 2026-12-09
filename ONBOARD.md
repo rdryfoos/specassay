@@ -24,21 +24,21 @@ wrong you can name the block it went wrong in.
 
 ---
 
-## Pinned, as of 2026-12-01
+## Pinned, as of 2026-12-09
 
 | Thing | Pinned to |
 | --- | --- |
-| SpecAssay | **v0.7.0**, published 2026-12-01. <!-- specassay:stale-ok the release being cut has no published assets until its tag, so this pin stays on the release every receipt below was captured on; it moves only when all thirteen blocks are replayed on the new one, which is what happened at the last five cuts and caught a bad capture once --> This is what `specify bundle install` gives you, and it is what every receipt below was captured on. |
+| SpecAssay | **v0.8.0**, published 2026-12-02. <!-- specassay:current --> This is what `specify bundle install` gives you, and it is what every receipt below was captured on. |
 | GitHub Spec Kit | **v1.0.4**. SpecAssay's manifests accept `>=0.14.0,<2.0.0`, and the floor was checked at v0.5.1 on 2026-09-17: the bundle installs and the Gate runs on Spec Kit 0.14.0, though that version does not scaffold the settings file, so the Gate there reports `config: MISSING` and continues on defaults. <!-- specassay:stale-ok the 0.14.0 floor claim records a run on v0.5.1 and cannot be re-observed without re-running on that release; the floor itself is re-checked each release in CI --> Newer Spec Kit releases exist and the manifests accept them; 1.0.4 is what this page was captured on, and block 2 pins it. |
 | uv | 0.13.7 |
 | Python | 3.13.5 |
 | git | 2.47.3 |
 
 **Where the receipts come from.** The page's own paste-blocks were extracted
-from this file and run in order on 2026-12-01, on Linux, against those exact
+from this file and run in order on 2026-12-09, on Linux, against those exact
 versions, and the output quoted under each block is that run's real output,
 trimmed to the lines that carry the receipt, never a sketch of what it might
-say. All thirteen were replayed that morning on **v0.7.0**, installed the way
+say. All thirteen were replayed that afternoon on **v0.8.0**, installed the way
 block 4 installs it, from the catalogs. The replay was held until the catalogs
 carried the release's sha256, which is how this repository leaves them, so the
 one install it made was of an archive Spec Kit checked against that digest
@@ -48,15 +48,17 @@ before unpacking it.
 including block 4's seven shipped scripts. Every quoted line was compared with
 the run's output by program rather than by eye, and the comparison named one
 line that differs: the commit hash in block 3, which is different on every
-machine, as always. The page now quotes this run's. Block 11 still finds the
-same two changed files no requirement claims, and its report is the one the
-replay before this one printed, byte for byte. What this release changed is
-what the workflow of block 12 does on a pull request, which a run on one
-machine does not reach; the sentence under that block now says it.
-<!-- specassay:provenance --> The replay before this one, on v0.6.2 on
-2026-11-28, took the comment's new name into blocks 11 and 12. The one on
-v0.6.1 earlier that day reproduced every block unchanged, as did the one on
-v0.5.6, and the one <!-- specassay:provenance -->
+machine, as always. The page now quotes this run's. The output of blocks 5 to
+12 is the output the replay before this one printed, byte for byte, block 11's
+report with its two changed files no requirement claims included. What this
+release changed is what the workflow of block 12 does on a pull request when
+the check did not run, which a run on one machine does not reach; the sentence
+under that block now says it.
+<!-- specassay:provenance --> The replay before this one, on v0.7.0 on
+2026-12-01, reproduced every block the same way. The one on v0.6.2 on
+2026-11-28 took the comment's new name into blocks 11 and 12. <!-- specassay:provenance -->
+The one on v0.6.1 earlier that day reproduced every block unchanged, as did the
+one on v0.5.6, and the one <!-- specassay:provenance -->
 before that corrected two: block 4 had reported four scripts before the Gate
 became a launcher and an implementation, and a capture taken by hand rather than
 by block 3 had shown seven off-thread files where the page said two, because
@@ -75,8 +77,9 @@ under a header reading *Gate accepted this manifest*. This page had said the
 header would read that the Golden Thread is intact. Loupe stopped saying that on
 2026-10-06, when it moved to plain words, and block 13 now quotes what Loupe
 says today. This replay did not repeat the look, and did not need to: the
-file it wrote was compared with the one he loaded, and the two differ only in
-the folder they name and the time they were written.
+file it wrote was compared with the one the replay before it wrote, which had
+been compared with the one he loaded, and they differ only in the folder they
+name and the time they were written.
 
 **One thing this replay did not repeat, said plainly.** Block 2's install line
 was not rerun: Spec Kit 1.0.4 was already on the machine, installed from its
@@ -84,7 +87,7 @@ own tag as block 2 does, and `specify --version` printed the line block 2
 quotes, so the page and the run agree on every version in the table.
 
 An unpinned quickstart rots silently, so this one carries its versions and its
-date. If you are reading it long after 2026-12-01, the versions above are what it
+date. If you are reading it long after 2026-12-09, the versions above are what it
 was true for.
 
 ---
@@ -208,7 +211,7 @@ git log --oneline -1
 and then one commit line like:
 
 ```text
-f27480a Spec Kit project, before SpecAssay
+979014e Spec Kit project, before SpecAssay
 ```
 
 If `git commit` stops with *"Please tell me who you are"*, git has no identity on
@@ -836,8 +839,8 @@ needs nothing else wired up: it runs the Gate on your pull request's head and
 again on the commit it would be merged onto, works out which files changed, builds the
 same report you read in block 11, and posts it as one comment that it updates in
 place on every push rather than piling up new ones. Then, separately, it fails the
-check if the Gate refused, so the red tick is the block and the comment is never
-the block.
+check if the Gate refused, or if the Gate did not run at all and so left no
+result, so the red tick is the block and the comment is never the block.
 
 If your project lives in a subdirectory of its repository, the command notices and
 writes the right path into the workflow; there is nothing to edit.
