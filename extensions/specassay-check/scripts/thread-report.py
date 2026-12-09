@@ -47,6 +47,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -691,18 +693,52 @@ def on_thread_paths(head: dict) -> set:
     return paths
 
 
-def classify_changed(changed: list, head: dict, cfg: dict, project_prefix: str = "") -> tuple:
-    """Split changed files into on-thread vs off-thread.
+def spec_folders_on_disk(rels: list, spec_re: re.Pattern, project_dir: Path) -> set:
+    """The folders above the given project-relative paths that hold, on disk, a
+    file matching the specs glob. The project's root is never one of them.
+
+    Each folder is listed once however many changed files sit under it. A
+    folder that is not there, or cannot be read, holds nothing: the report
+    never refuses.
+    """
+    seen, found = set(), set()
+    for rel in rels:
+        folder = posixpath.dirname(rel)
+        while folder and folder not in seen:
+            seen.add(folder)
+            try:
+                names = os.listdir(project_dir / folder)
+            except OSError:
+                names = []
+            if any(spec_re.match(f"{folder}/{name}") for name in names):
+                found.add(folder)
+            folder = posixpath.dirname(folder)
+    return found
+
+
+def classify_changed(changed: list, head: dict, cfg: dict, project_prefix: str = "",
+                     repo_root: str = ".") -> tuple:
+    """@covers FR-THREAD-50, AC-THREAD-50a
+
+    Split changed files into on-thread vs off-thread.
 
     On the thread = the file carries a mark tying it to an intent (it appears in
-    the head manifest's coverage/proofs/registry) OR it is a registry / spec /
-    tasks file (glob match). Everything else changed is 'off'.
+    the head manifest's coverage/proofs/registry), OR it is a registry / spec /
+    tasks file (glob match), OR a folder above it holds a spec. Everything else
+    changed is 'off'.
+
+    A spec's folder is found two ways: a file matching the specs glob is in it
+    on disk, or one is among the changed files (so a feature folder deleted
+    whole, whose spec is no longer on disk, is not listed paper by paper). The
+    project's root never counts, or a glob loose enough to match a file there
+    would claim the whole project.
 
     `changed` paths are repo-relative (as `git diff` gives them); manifest paths
     and config globs are relative to the *project* root. `project_prefix` (the
     project dir within the repo, e.g. "examples/example-app") bridges the two:
     files under it are matched project-relative; files outside it belong to no
-    SpecAssay project here and are skipped.
+    SpecAssay project here and are skipped. `repo_root` is where the checkout
+    is, for the look on disk.
     """
     on_paths = on_thread_paths(head)
     reg = norm(cfg.get("registry", ""))
@@ -710,7 +746,7 @@ def classify_changed(changed: list, head: dict, cfg: dict, project_prefix: str =
     task_re = glob_to_regex(cfg.get("tasks", "specs/**/tasks.md"))
     pref = norm_root(project_prefix)
 
-    near, far = [], []
+    rels = []
     for raw in changed:
         p = norm(raw)
         if not p:
@@ -719,16 +755,32 @@ def classify_changed(changed: list, head: dict, cfg: dict, project_prefix: str =
             if p == pref:
                 continue
             if p.startswith(pref + "/"):
-                rel = p[len(pref) + 1:]
-            else:
-                continue  # outside the governed project — not this thread's concern
+                rels.append(p[len(pref) + 1:])
+            # else: outside the governed project — not this thread's concern
         else:
-            rel = p
+            rels.append(p)
+
+    project_dir = Path(repo_root or ".") / pref if pref else Path(repo_root or ".")
+    spec_dirs = spec_folders_on_disk(rels, spec_re, project_dir)
+    spec_dirs |= {posixpath.dirname(r) for r in rels if spec_re.match(r)}
+    spec_dirs.discard("")
+
+    def in_spec_folder(rel: str) -> bool:
+        folder = posixpath.dirname(rel)
+        while folder:
+            if folder in spec_dirs:
+                return True
+            folder = posixpath.dirname(folder)
+        return False
+
+    near, far = [], []
+    for rel in rels:
         is_on = (
             rel in on_paths
             or rel == reg
             or bool(spec_re.match(rel))
             or bool(task_re.match(rel))
+            or in_spec_folder(rel)
         )
         # `distance` is binary today (0 on-thread / 1 far); the field is reserved
         # so a future grader (same-dir, import-adjacent, call-graph) can refine it.
@@ -1129,9 +1181,14 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
         n = len(far)
         noun = "file" if n == 1 else "files"
         pron = "it" if n == 1 else "them"
+        # @covers AC-THREAD-50b — the sentence says what classify_changed tests.
+        # It used to say "a requirement this pull request moved", and nothing
+        # here ever asked whether the requirement moved.
         body = [
-            f"Changed, but nothing in {pron} names a requirement this pull request "
-            "moved. Not a defect: a refactor and unwanted scope look the same here. "
+            f"Changed, and nothing ties {pron} to a requirement: no `@covers` line "
+            "the check read, no test named for a requirement, and not the "
+            "requirements file, a spec, a tasks file or a file in a spec's folder. "
+            "Not a defect: a refactor and unwanted scope look the same here. "
             "Worth a glance:",
             "",
         ]
@@ -1147,7 +1204,7 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
             out.append("- [ ] **These unclaimed changes are incidental.** _(a human must tick this before merge, `offthread_ack: required`)_")
             out.append("")
     else:
-        out.append("_Every changed file names a requirement. Nothing is unclaimed._")
+        out.append("_Every changed file is tied to a requirement. Nothing is unclaimed._")
         out.append("")
 
     # 4. Receipts — the run behind the report. A receipt, not a headline.
@@ -1202,8 +1259,9 @@ def main() -> int:
                          "defaults to the --config file's directory. Bridges repo-relative "
                          "changed paths to the project-relative manifest paths.")
     ap.add_argument("--repo-root", default=None,
-                    help="the repository root, where CODEOWNERS is looked for; "
-                         "defaults to the current directory")
+                    help="the repository root, where CODEOWNERS and the folders "
+                         "that hold a spec are looked for; defaults to the "
+                         "current directory")
     ap.add_argument("--pr-url", default=None,
                     help="PR URL (https://github.com/o/r/pull/N); enables file/ID links")
     ap.add_argument("--head-sha", default=None, help="head commit SHA for blob (ID) links")
@@ -1240,8 +1298,8 @@ def main() -> int:
             # Illuminate, never refuse: a missing receipt loses the appendix, not
             # the report, and says so on stderr rather than in the reader's face.
             print(f"warning: --receipts {args.receipts}: {exc}", file=sys.stderr)
-    near, far = classify_changed(changed, head, cfg, project_root)
     repo_root = args.repo_root or "."
+    near, far = classify_changed(changed, head, cfg, project_root, repo_root)
     owners = registry_owners(
         repo_root, registry_repo_path(cfg, project_root, repo_root))
     report = render(base, head, near, far, ack, link, project_root,
