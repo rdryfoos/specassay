@@ -264,6 +264,18 @@ where that same ID lands once it has.
   - AC-THREAD-40c — proven by
     `test_AC_THREAD_40c_turning_the_objective_tier_on_rewords_nothing` and
     `test_AC_THREAD_40c_a_projects_own_objective_shape_and_a_bold_declaration`.
+- FR-THREAD-50 — A file in a spec's folder is claimed. Minted 2026-12-08 on the
+  owner's word, built in `scripts/thread-report.py`, proven by
+  `extensions/specassay-check/tests/test_thread_50_spec_folder_claims.py`.
+  - AC-THREAD-50a — proven by
+    `test_AC_THREAD_50a_a_file_in_a_specs_folder_is_claimed`,
+    `test_AC_THREAD_50a_a_folder_deleted_whole_is_not_listed_paper_by_paper`,
+    `test_AC_THREAD_50a_a_project_in_a_subfolder_is_looked_for_where_it_is`
+    and the controls
+    `test_AC_THREAD_50a_a_folder_with_no_spec_claims_nothing` and
+    `test_AC_THREAD_50a_the_projects_root_never_counts`.
+  - AC-THREAD-50b — proven by
+    `test_AC_THREAD_50b_the_intro_says_what_was_tested`.
 - FR-GATE-190 — A check that cannot run is red: the entry point refuses an
   unparseable implementation, an exit 0 with no manifest, and silence on either
   stream. Shipped 2026-10-02, proven by `@covers` in
