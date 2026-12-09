@@ -60,7 +60,9 @@ as a note. The comment still says claimed or not, never by which requirement.
 a requirement this pull request moved", and the list never asked whether the
 requirement moved: a file tied to any requirement at all is claimed. The
 sentence now says that nothing ties the file to a requirement, and names the
-ways a file can be tied.
+ways a file can be tied. The line shown when the list is empty changes with it,
+from "Every changed file names a requirement" to "Every changed file is tied to
+a requirement".
 
 **Registry.** `FR-THREAD-50` with `AC-THREAD-50a`/`b`, minted before the code
 and carried by `T965`.

@@ -339,8 +339,8 @@ a spec's folder is claimed, a script as much as a note.
 `metrics.py` changed, and none of those holds for it. A legitimate
 refactor and unwanted scope look **identical** from here, so the machine refuses to
 guess. It hands the reviewer a spotlight, not a verdict. If every changed file
-answers for a requirement, the report says so in one unfolded line: *Every changed
-file names a requirement. Nothing is unclaimed.*
+is claimed, the report says so in one unfolded line: *Every changed file is tied
+to a requirement. Nothing is unclaimed.*
 
 The section's own house word, *off thread*, appears nowhere in the comment. The
 section itself says what it means.

@@ -166,3 +166,16 @@ def test_AC_THREAD_50b_the_intro_says_what_was_tested(tmp_path):
         # says it did.
         assert "this pull request moved" not in intro
         assert "Not a defect" in intro
+
+
+def test_the_line_for_an_empty_list_uses_the_same_words(tmp_path):
+    # A plan beside a spec names no requirement, and it is claimed. The line
+    # shown when nothing is listed says "tied to", as the intro does.
+    put(tmp_path, "specs/001-login/spec.md")
+    put(tmp_path, "specs/001-login/plan.md")
+
+    out = report(tmp_path, ["specs/001-login/plan.md"])
+
+    assert unclaimed(out) == []
+    assert "_Every changed file is tied to a requirement. Nothing is unclaimed._" in out
+    assert "names a requirement" not in out

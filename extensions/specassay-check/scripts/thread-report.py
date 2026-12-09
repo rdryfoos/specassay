@@ -1204,7 +1204,7 @@ def render(base: dict, head: dict, near: list, far: list, ack: str,
             out.append("- [ ] **These unclaimed changes are incidental.** _(a human must tick this before merge, `offthread_ack: required`)_")
             out.append("")
     else:
-        out.append("_Every changed file names a requirement. Nothing is unclaimed._")
+        out.append("_Every changed file is tied to a requirement. Nothing is unclaimed._")
         out.append("")
 
     # 4. Receipts — the run behind the report. A receipt, not a headline.
