@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-01T00:00:00Z",
+  "updated_at": "2026-12-02T00:00:00Z",
   "catalog_url": "https://raw.githubusercontent.com/rdryfoos/specassay/main/catalogs/presets.json",
   "presets": {
     "specassay": {
@@ -28,7 +28,8 @@
         "sdd"
       ],
       "created_at": "2026-08-06T00:00:00Z",
-      "updated_at": "2026-12-01T00:00:00Z"
+      "updated_at": "2026-12-02T00:00:00Z",
+      "sha256": "45af0c7298a06738e4a423daa9b8efa3838269dfdf7795867e95370651e1a09f"
     }
   }
 }

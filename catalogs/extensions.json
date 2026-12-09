@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-01T00:00:00Z",
+  "updated_at": "2026-12-02T00:00:00Z",
   "catalog_url": "https://raw.githubusercontent.com/rdryfoos/specassay/main/catalogs/extensions.json",
   "extensions": {
     "specassay-check": {
@@ -44,7 +44,8 @@
       ],
       "verified": false,
       "created_at": "2026-08-06T00:00:00Z",
-      "updated_at": "2026-12-01T00:00:00Z"
+      "updated_at": "2026-12-02T00:00:00Z",
+      "sha256": "43d191ab734be72b56411a3c716f7835d15c20e0e3c782ca89ead92b3a9c26cd"
     }
   }
 }
