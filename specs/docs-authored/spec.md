@@ -45,7 +45,7 @@ written; this spec is where the ID lands once it has.
   the test suite stays green while the Gate refuses, which is the gilt this
   tool exists to catch, on a thread the reader minted themselves. Verified by
   extracting the document's own paste-blocks and running them in order in a
-  clean project; re-run 2026-12-01 against the published SpecAssay v0.7.0 with
+  clean project; re-run 2026-12-09 against the published SpecAssay v0.8.0 with
   Spec Kit v1.0.4 pinned from its own tag, where every quoted receipt of
   blocks 1 to 12 reproduced, the commit hash of block 3 aside, which is new
   on every machine; block 13's look in a browser
